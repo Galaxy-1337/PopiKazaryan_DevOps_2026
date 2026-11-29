@@ -1,7 +1,7 @@
 # Описание HTTP API
 
 Базовый адрес: `http://127.0.0.1:8000`
-Версия API: `v0.1.0`
+Версия API: `v0.1.1`
 Префикс прикладных методов: `/api/v1`
 
 Живая документация: `/docs` (Swagger UI), `/redoc` (ReDoc), `/openapi.json` (схема OpenAPI 3.1) —
@@ -172,7 +172,7 @@ curl -s -b cookies.txt http://127.0.0.1:8000/health
 ```json
 {
   "status": "ok",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "database": "ok",
   "app_env": "local",
   "checked_at": "2026-01-15T10:00:00Z"
@@ -188,7 +188,7 @@ curl -s -b cookies.txt http://127.0.0.1:8000/health
 `403 admin_only`).
 
 ```json
-{ "version": "0.1.0", "app_env": "local" }
+{ "version": "0.1.1", "app_env": "local" }
 ```
 
 Системы мониторинга и проверки контейнера используют `/internal/health`; `/health` и `/version`
