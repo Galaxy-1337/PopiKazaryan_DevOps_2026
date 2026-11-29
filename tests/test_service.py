@@ -18,13 +18,13 @@ def test_health_returns_ok(admin_client: TestClient) -> None:
     body = response.json()
     assert body["status"] == "ok"
     assert body["database"] == "ok"
-    assert body["version"] == "0.1.0"
+    assert body["version"] == "0.1.1"
 
 
 def test_version_endpoint(admin_client: TestClient) -> None:
     response = admin_client.get("/version")
     assert response.status_code == 200
-    assert response.json()["version"] == "0.1.0"
+    assert response.json()["version"] == "0.1.1"
 
 
 def test_internal_health_is_public_and_minimal(
@@ -58,7 +58,7 @@ def test_openapi_schema_is_available(admin_client: TestClient) -> None:
     response = admin_client.get("/openapi.json")
     assert response.status_code == 200
     schema = response.json()
-    assert schema["info"]["version"] == "0.1.0"
+    assert schema["info"]["version"] == "0.1.1"
     assert "/api/v1/applications" in schema["paths"]
 
 
