@@ -22,6 +22,7 @@
 from __future__ import annotations
 
 import logging
+import time
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -37,6 +38,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app import __version__, auth, database
 from app.config import get_settings
 from app.database import SessionLocal
+from app.logging_setup import configure_logging, request_id_var
 from app.routers import (
     applications,
     auth_routes,
@@ -79,11 +81,12 @@ async def lifespan(_app: FastAPI):
         __version__,
         settings.app_env,
         settings.safe_database_url,
+        extra={"event": "app_start"},
     )
     database.create_all()
     seed_database()
     yield
-    logger.info("Остановка приложения")
+    logger.info("Остановка приложения", extra={"event": "app_stop"})
 
 
 def _error_payload(code: str, message: str, details: list[dict] | None = None) -> dict:
@@ -119,6 +122,7 @@ def _denied_page(message: str, status_code: int = status.HTTP_403_FORBIDDEN) -> 
 def create_app() -> FastAPI:
     """Фабрика приложения — используется uvicorn и тестами."""
     settings = get_settings()
+    configure_logging(settings.log_level, settings.log_format)
 
     app = FastAPI(
         title="Конференция — API учёта участников",
@@ -165,7 +169,11 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(IntegrityError)
     async def integrity_handler(_request: Request, exc: IntegrityError) -> JSONResponse:
-        logger.warning("Нарушение целостности данных: %s", exc.orig)
+        logger.warning(
+            "Нарушение целостности данных: %s",
+            exc.orig,
+            extra={"event": "integrity_error"},
+        )
         return JSONResponse(
             status_code=status.HTTP_409_CONFLICT,
             content=_error_payload(
@@ -176,7 +184,7 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(Exception)
     async def unhandled_handler(_request: Request, exc: Exception) -> JSONResponse:
-        logger.exception("Непредвиденная ошибка: %s", exc)
+        logger.exception("Непредвиденная ошибка: %s", exc, extra={"event": "unhandled_error"})
         message = str(exc) if settings.app_debug else "Внутренняя ошибка сервера"
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -243,11 +251,33 @@ def create_app() -> FastAPI:
             response.headers["Cache-Control"] = "no-store"
         return response
 
-    # --- Сквозной идентификатор запроса -------------------------------
+    # --- Сквозной идентификатор запроса и журнал ошибок ----------------
     @app.middleware("http")
     async def request_id_middleware(request: Request, call_next):
         request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:12]
-        response = await call_next(request)
+        token = request_id_var.set(request_id)
+        started = time.perf_counter()
+        try:
+            response = await call_next(request)
+            duration_ms = round((time.perf_counter() - started) * 1000, 1)
+            if response.status_code >= 400:
+                logger.log(
+                    logging.ERROR if response.status_code >= 500 else logging.WARNING,
+                    "%s %s -> %s за %.1f мс",
+                    request.method,
+                    request.url.path,
+                    response.status_code,
+                    duration_ms,
+                    extra={
+                        "event": "request_error",
+                        "method": request.method,
+                        "path": request.url.path,
+                        "status": response.status_code,
+                        "duration_ms": duration_ms,
+                    },
+                )
+        finally:
+            request_id_var.reset(token)
         response.headers["X-Request-ID"] = request_id
         return response
 
