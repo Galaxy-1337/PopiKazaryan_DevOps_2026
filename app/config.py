@@ -34,6 +34,12 @@ class Settings(BaseSettings):
     app_host: str = Field(default="127.0.0.1")
     app_port: int = Field(default=8000)
 
+    # --- Журналирование --------------------------------------------------
+    # Уровень и формат журнала. JSON-формат нужен, чтобы записи можно было
+    # разбирать автоматически; текст — чтобы читать глазами при разработке.
+    log_level: str = Field(default="INFO")
+    log_format: str = Field(default="text", pattern="^(text|json)$")
+
     # --- База данных ---------------------------------------------------
     database_url: str = Field(default="sqlite+pysqlite:///./data/conference.db")
 
