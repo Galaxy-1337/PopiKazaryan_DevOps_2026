@@ -547,7 +547,7 @@ docker compose exec db psql -U conference -d conference -c "select id, email, ro
 
 ```powershell
 # правый клик по PowerShell → «Запуск от имени администратора»
-Set-Location "C:\Users\Иван\Desktop\ПЕРВЫЙ проект\DevOps"
+Set-Location "C:\путь\к\папке\проекта"
 .\scripts\enable-wsl2.ps1
 ```
 
