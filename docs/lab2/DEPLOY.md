@@ -61,7 +61,6 @@ host    conference    conference_app    192.168.56.10/32    scram-sha-256
 | виртуальное окружение | `/opt/conference/venv` |
 | конфигурация | `/opt/conference/config/app.env` |
 | секреты | `/opt/conference/config/secret.env` – 600 |
-| запуск | `/opt/conference/bin/start-app.sh` |
 | журналы | `/opt/conference/logs/app.log` |
 
 - владелец каталогов – `conference:conference`, каталоги 750, обычные файлы 640,
@@ -72,10 +71,15 @@ host    conference    conference_app    192.168.56.10/32    scram-sha-256
 - приложение слушает `0.0.0.0:8000`, версия 0.1.2;
 - при старте создаются 11 таблиц, демонстрационные данные загружаются автоматически.
 
+Служба запускает uvicorn напрямую из общего окружения `/opt/conference/venv`, каталог
+активного релиза задаётся в `WorkingDirectory` юнита. Скрипт
+`/opt/conference/bin/start-app.sh` используется для ручного запуска приложения.
+
 ## 5. systemd
 
-Служба `conference.service` запускает `/opt/conference/bin/start-app.sh` от пользователя
-`conference`, перезапускается при аварийном завершении и включена в автозапуск.
+Служба `conference.service` лежит в `/etc/systemd/system/conference.service`, работает от
+пользователя `conference`, читает настройки из `/opt/conference/config/app.env`,
+перезапускается при аварийном завершении и включена в автозапуск.
 
 ```ini
 [Unit]
@@ -87,9 +91,9 @@ Wants=network-online.target
 Type=simple
 User=conference
 Group=conference
-WorkingDirectory=/opt/conference
+WorkingDirectory=/opt/conference/releases/20261212-1830
 EnvironmentFile=/opt/conference/config/app.env
-ExecStart=/opt/conference/bin/start-app.sh
+ExecStart=/opt/conference/venv/bin/uvicorn app.main:app --host ${APP_HOST} --port ${APP_PORT}
 Restart=on-failure
 RestartSec=3
 
@@ -127,48 +131,61 @@ WantedBy=multi-user.target
 ```
 
 Итог: клиент обращается к приложению на порт 8000, база данных принимает подключения
-только с адреса сервера приложения. Чтобы правила действовали после перезагрузки,
-они сохраняются в `/etc/iptables/rules.v4` через `iptables-save`, а восстанавливаются
-при загрузке службой `netfilter-persistent`.
+только с адреса сервера приложения. Правила сохраняются в `/etc/iptables/rules.v4`
+через `iptables-save`, а восстанавливаются при загрузке службой `netfilter-persistent`.
 
 ## 7. Проверка
 
+Приложение:
+
 ```bash
-# приложение
 curl -fsS http://192.168.56.10:8000/internal/health
 curl -s -o /dev/null -w '%{http_code}\n' http://192.168.56.10:8000/login
+```
 
-# база данных
+База данных и её таблицы (на `conference-db`):
+
+```bash
 sudo -u postgres psql -d conference -c '\dt'
 sudo -u postgres psql -d conference -c 'select count(*) from conferences;'
+```
 
-# подключение приложения к базе
-psql -h 192.168.56.20 -U conference_app -d conference -c 'select current_user, current_database();'
+Доступ к базе с сервера приложения – подключение должно проходить:
 
-# сетевая изоляция
-nc -z 192.168.56.20 5432     # с conference-app – успех
-nc -z 192.168.56.20 5432     # с хоста – отказ, порт недоступен
+```bash
+# выполняется на conference-app
+psql -h 192.168.56.20 -U conference_app -d conference -c 'select 1'
+```
+
+Доступ с постороннего узла – подключение должно отсутствовать:
+
+```powershell
+# выполняется на хосте 192.168.56.1
+python -c "import socket; s=socket.socket(); s.bind(('192.168.56.1',0)); s.settimeout(3); print(s.connect_ex(('192.168.56.20',5432)))"
 ```
 
 Ожидаемые результаты: `/internal/health` возвращает `{"status":"ok"}`, `/login` – 200,
-`\dt` показывает 11 таблиц, `current_user` – `conference_app`, `current_database` – `conference`.
+`\dt` показывает 11 таблиц, с приложения `select 1` выполняется, с хоста сокет
+возвращает ненулевой код (отказ в соединении). Утилита `nc` в минимальной установке
+может отсутствовать, поэтому проверка с хоста выполняется через сокет Python.
 
 ## 8. Обновление и откат
 
 Обновление:
 
-1. проверить свободное место и при изменении схемы сделать дамп базы:
+1. при изменении схемы сделать дамп базы:
    `sudo -u postgres pg_dump conference > /tmp/conference-$(date +%F).sql`;
 2. распаковать новый релиз в `/opt/conference/releases/<release>`;
-3. переключить `start-app.sh` на новый релиз, при необходимости обновить
-   `/opt/conference/config/app.env`;
-4. `sudo systemctl restart conference`;
-5. проверить `/internal/health`, `/login` и журнал `/opt/conference/logs/app.log`.
+3. установить зависимости в общее окружение:
+   `sudo -u conference /opt/conference/venv/bin/pip install -r /opt/conference/releases/<release>/requirements.txt`;
+4. изменить `WorkingDirectory` в `/etc/systemd/system/conference.service` на новый релиз;
+5. `sudo systemctl daemon-reload && sudo systemctl restart conference`;
+6. проверить `/internal/health`, `/login` и журнал `/opt/conference/logs/app.log`.
 
 Откат:
 
-1. вернуть `start-app.sh` на предыдущий каталог релиза;
-2. `sudo systemctl restart conference`;
+1. вернуть в `WorkingDirectory` прежний каталог релиза;
+2. `sudo systemctl daemon-reload && sudo systemctl restart conference`;
 3. проверить `/internal/health` и `/login`;
 4. если менялась схема базы, восстановить дамп:
    `sudo -u postgres psql -d conference < /tmp/conference-<дата>.sql`.
