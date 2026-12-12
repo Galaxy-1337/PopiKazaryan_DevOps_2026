@@ -7,14 +7,14 @@
 |---|---|---|---|
 | 1 | Две Linux-машины Debian без графического интерфейса | выполнено | PR #17 (слит); рисунки 1–4 отчёта, `docs/labs/LR2/evidence/vm-app-window.png`, `docs/labs/LR2/evidence/vm-db-window.png` |
 | 2 | Сеть, постоянная адресация, SSH по ключам | выполнено | PR #17 (слит); рисунки 5–8 отчёта |
-| 3 | Запрет входа под root; отдельные пользователи | на ревью | PR #18; рисунки 9–13 отчёта, `docs/labs/LR2/evidence/root-denied.png`, `docs/labs/LR2/evidence/users-app.png` |
-| 4 | Права на файлы и каталоги | на ревью | PR #18; рисунки 14–15 отчёта, `docs/labs/LR2/evidence/perm-app.png`, `docs/labs/LR2/evidence/perm-db.png` |
-| 5 | Среда выполнения приложения и СУБД | на ревью | PR #18; рисунки 16–17 отчёта, `docs/labs/LR2/evidence/runtime-app.png`, `docs/labs/LR2/evidence/runtime-db.png` |
-| 6 | База данных и пользователь с минимальными правами | на ревью | PR #18; рисунки 18–19 отчёта, `docs/labs/LR2/evidence/db-role.png`, `docs/labs/LR2/evidence/db-app-conn.png` |
-| 7 | Развёртывание приложения без контейнеров | на ревью | PR #18; рисунки 20–21 отчёта, `docs/labs/LR2/evidence/deploy-login.png` |
-| 8 | systemd-служба: запуск, остановка, перезапуск, автозапуск | в работе | ветка `feature/lab2-systemd-firewall`; рисунок 22 отчёта, `docs/labs/LR2/evidence/systemd-app.png` |
-| 9 | Автоматический перезапуск после аварийного завершения | в работе | ветка `feature/lab2-systemd-firewall`; рисунок 23 отчёта, `docs/labs/LR2/evidence/restart-app.png` |
-| 10 | Firewall iptables: приложение клиенту, БД только серверу приложения | в работе | ветка `feature/lab2-systemd-firewall`; рисунки 24–25 отчёта, `docs/labs/LR2/evidence/firewall-app.png`, `docs/labs/LR2/evidence/firewall-db.png` |
+| 3 | Запрет входа под root; отдельные пользователи | выполнено | PR #18 (слит); рисунки 9–13 отчёта, `docs/labs/LR2/evidence/root-denied.png`, `docs/labs/LR2/evidence/users-app.png` |
+| 4 | Права на файлы и каталоги | выполнено | PR #18 (слит); рисунки 14–15 отчёта, `docs/labs/LR2/evidence/perm-app.png`, `docs/labs/LR2/evidence/perm-db.png` |
+| 5 | Среда выполнения приложения и СУБД | выполнено | PR #18 (слит); рисунки 16–17 отчёта, `docs/labs/LR2/evidence/runtime-app.png`, `docs/labs/LR2/evidence/runtime-db.png` |
+| 6 | База данных и пользователь с минимальными правами | выполнено | PR #18 (слит); рисунки 18–19 отчёта, `docs/labs/LR2/evidence/db-role.png`, `docs/labs/LR2/evidence/db-app-conn.png` |
+| 7 | Развёртывание приложения без контейнеров | выполнено | PR #18 (слит); рисунки 20–21 отчёта, `docs/labs/LR2/evidence/deploy-login.png` |
+| 8 | systemd-служба: запуск, остановка, перезапуск, автозапуск | выполнено | PR #20 (слит); рисунок 22 отчёта, `docs/labs/LR2/evidence/systemd-app.png` |
+| 9 | Автоматический перезапуск после аварийного завершения | выполнено | PR #20 (слит); рисунок 23 отчёта, `docs/labs/LR2/evidence/restart-app.png` |
+| 10 | Firewall iptables: приложение клиенту, БД только серверу приложения | выполнено | PR #20 (слит); рисунки 24–25 отчёта, `docs/labs/LR2/evidence/firewall-app.png`, `docs/labs/LR2/evidence/firewall-db.png` |
 | 11 | Настройки отдельно от исходного кода | планируется | зона Маши, задача 11 |
 | 12 | Скрипты повторного развёртывания | планируется | зона Маши, задача 12 |
 | 13 | Требования: не от root, лишние порты закрыты, паролей в репозитории нет | планируется | зона Маши, задача 13 |
@@ -45,13 +45,13 @@
 
 ## Замечания
 
-- отметки «выполнено» поставлены по слитому PR #17, отметки «на ревью» и «в работе»
-  не означают, что изменения уже в `develop`;
+- отметки «выполнено» поставлены по слитым PR #17 (задачи 1–2), PR #18 (задачи 3–7)
+  и PR #20 (задачи 8–10);
 - проверки на виртуальных машинах выполнялись автором соответствующего PR, повторно
   на стенде они не запускались;
 - отчёт `docs/labs/LR2_Popikov_Kazaryan_241_372.docx` дополняется в каждом PR: рисунки
   1–4 – задача 1, 5–8 – задача 2 (PR #17), 9–21 – задачи 3–7 (PR #18), 22–25 – задачи 8–10
-  (ветка `feature/lab2-systemd-firewall`).
+  (PR #20).
 
 ## Связанные документы
 
