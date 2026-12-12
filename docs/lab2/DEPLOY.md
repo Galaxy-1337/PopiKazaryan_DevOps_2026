@@ -59,7 +59,7 @@ host    conference    conference_app    192.168.56.10/32    scram-sha-256
 |---|---|
 | релизы | `/opt/conference/releases` (текущий `20261212-1830`) |
 | виртуальное окружение | `/opt/conference/venv` |
-| конфигурация | `/opt/conference/config/app.env` |
+| конфигурация | `/etc/conference/conference.env` |
 | секреты | `/opt/conference/config/secret.env` – 600 |
 | журналы | `/opt/conference/logs/app.log` |
 
@@ -75,10 +75,12 @@ host    conference    conference_app    192.168.56.10/32    scram-sha-256
 активного релиза задаётся в `WorkingDirectory` юнита. Скрипт
 `/opt/conference/bin/start-app.sh` используется для ручного запуска приложения.
 
+Для повторного развёртывания используются /usr/local/bin/lab2-redeploy.sh и /usr/local/bin/lab2-verify.sh.
+
 ## 5. systemd
 
 Служба `conference.service` лежит в `/etc/systemd/system/conference.service`, работает от
-пользователя `conference`, читает настройки из `/opt/conference/config/app.env`,
+пользователя `conference`, читает настройки из `/etc/conference/conference.env`,
 перезапускается при аварийном завершении и включена в автозапуск.
 
 ```ini
@@ -92,7 +94,7 @@ Type=simple
 User=conference
 Group=conference
 WorkingDirectory=/opt/conference/releases/20261212-1830
-EnvironmentFile=/opt/conference/config/app.env
+EnvironmentFile=/etc/conference/conference.env
 ExecStart=/opt/conference/venv/bin/uvicorn app.main:app --host ${APP_HOST} --port ${APP_PORT}
 Restart=on-failure
 RestartSec=3
@@ -194,4 +196,5 @@ python -c "import socket; s=socket.socket(); s.bind(('192.168.56.1',0)); s.setti
 
 - [CHECKLIST.md](CHECKLIST.md) – статус выполнения требований ЛР2;
 - [отчёт по ЛР2](../labs/LR2_Popikov_Kazaryan_241_372.docx);
+- [SECURITY.md](SECURITY.md) – требования безопасности и проверки;
 - [CONTRIBUTING.md](../../CONTRIBUTING.md) – процесс работы с репозиторием.
