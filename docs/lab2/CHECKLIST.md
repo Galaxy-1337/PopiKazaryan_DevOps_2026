@@ -10,7 +10,7 @@
 | 3 | Запрет входа под root; отдельные пользователи | выполнено | PR #18 (слит); рисунки 9–13 отчёта, `docs/labs/LR2/evidence/root-denied.png`, `docs/labs/LR2/evidence/users-app.png` |
 | 4 | Права на файлы и каталоги | выполнено | PR #18 (слит); рисунки 14–15 отчёта, `docs/labs/LR2/evidence/perm-app.png`, `docs/labs/LR2/evidence/perm-db.png` |
 | 5 | Среда выполнения приложения и СУБД | выполнено | PR #18 (слит); рисунки 16–17 отчёта, `docs/labs/LR2/evidence/runtime-app.png`, `docs/labs/LR2/evidence/runtime-db.png` |
-| 6 | База данных и пользователь с минимальными правами | выполнено | PR #18 (слит); рисунки 18–19 отчёта, `docs/labs/LR2/evidence/db-role.png`, `docs/labs/LR2/evidence/db-app-conn.png` |
+| 6 | База данных и пользователь с минимальными правами | выполнено | PR #18 (слит); рисунки 18–19 отчёта, `docs/labs/LR2/evidence/db-role2.png`, `docs/labs/LR2/evidence/db-app-conn.png` |
 | 7 | Развёртывание приложения без контейнеров | выполнено | PR #18 (слит); рисунки 20–21 отчёта, `docs/labs/LR2/evidence/deploy-login.png` |
 | 8 | systemd-служба: запуск, остановка, перезапуск, автозапуск | выполнено | PR #20 (слит); рисунок 22 отчёта, `docs/labs/LR2/evidence/systemd-app.png` |
 | 9 | Автоматический перезапуск после аварийного завершения | выполнено | PR #20 (слит); рисунок 23 отчёта, `docs/labs/LR2/evidence/restart-app.png` |
