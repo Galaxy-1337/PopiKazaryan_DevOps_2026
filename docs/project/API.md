@@ -1,6 +1,6 @@
 # Описание HTTP API
 
-Базовый адрес: `http://127.0.0.1:8000`. Версия API: `v0.1.2`. Префикс прикладных методов:
+Базовый адрес: `http://127.0.0.1:8000`. Версия API: `v0.2.0`. Префикс прикладных методов:
 `/api/v1`.
 
 Живая документация: `/docs` (Swagger UI), `/redoc`, `/openapi.json` — доступны только
@@ -93,10 +93,10 @@ ISO 8601 в UTC. Денежные суммы — строками с двумя 
 |---|---|---|
 | `GET /internal/health` | без сессии | только `{"status": "ok"}` или `503` + `{"status": "degraded"}` |
 | `GET /health` | администратор | состояние, версию, окружение и состояние базы |
-| `GET /version` | администратор | `{"version": "0.1.2", "app_env": "local"}` |
+| `GET /version` | администратор | `{"version": "0.2.0", "app_env": "local"}` |
 
 ```json
-{ "status": "ok", "version": "0.1.2", "database": "ok", "app_env": "local", "checked_at": "2026-01-15T10:00:00Z" }
+{ "status": "ok", "version": "0.2.0", "database": "ok", "app_env": "local", "checked_at": "2026-01-15T10:00:00Z" }
 ```
 
 `/internal/health` используют `HEALTHCHECK` контейнера, `scripts/container_check.py` и CI.
