@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env pwsh
+#!/usr/bin/env pwsh
 <#
 .SYNOPSIS
     Single command interface for the "Conference" project on Windows.
@@ -79,16 +79,7 @@ switch ($Command) {
     'help' { Show-Help }
 
     'setup' {
-        Write-Host '[setup] Creating virtual environment' -ForegroundColor Cyan
-        python -m venv .venv
-        Write-Host '[setup] Installing dependencies' -ForegroundColor Cyan
-        Invoke-Py -m pip install --upgrade pip
-        Invoke-Py -m pip install -r requirements-dev.txt
-        if (-not (Test-Path '.env')) {
-            Copy-Item '.env.example' '.env'
-            Write-Host '[setup] .env created from .env.example - please review the values' -ForegroundColor Yellow
-        }
-        Write-Host '[setup] Done. Start the app: .\scripts\dev.ps1 run' -ForegroundColor Green
+        python -m scripts.setup
     }
 
     'run' {

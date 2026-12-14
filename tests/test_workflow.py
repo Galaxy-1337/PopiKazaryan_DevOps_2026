@@ -335,6 +335,20 @@ def test_thesis_accepted_with_good_score(
     assert good.json()["status"] == "accepted"
 
 
+def test_thesis_score_six_is_accepted(
+    client: TestClient, admin_client: TestClient, conference: dict, sections: list[dict]
+) -> None:
+    """Граница: оценка 6 принимает тезисы."""
+    application = _accepted_application(client, admin_client, conference, sections)
+    thesis = _create_thesis(client, application, title="Тезисы на границе")
+    accepted = admin_client.post(
+        f"/api/v1/theses/{thesis['id']}/review",
+        json={"reviewer_name": "Рецензент Тестовый", "score": 6, "accepted": True},
+    )
+    assert accepted.status_code == 200
+    assert accepted.json()["status"] == "accepted"
+
+
 def test_thesis_score_is_validated(
     client: TestClient, admin_client: TestClient, conference: dict, sections: list[dict]
 ) -> None:

@@ -62,6 +62,34 @@ def test_patch_conference_rejects_reversed_dates(admin_client: TestClient, confe
     assert response.json()["error"]["code"] == "invalid_conference_dates"
 
 
+def test_conference_single_day_is_allowed(admin_client: TestClient) -> None:
+    """Граница: однодневная конференция допустима."""
+    response = admin_client.post(
+        "/api/v1/conferences",
+        json={
+            "title": "Однодневная конференция",
+            "slug": "single-day",
+            "starts_on": "2026-08-01",
+            "ends_on": "2026-08-01",
+        },
+    )
+    assert response.status_code == 201, response.text
+
+
+def test_section_capacity_bounds(admin_client: TestClient, conference: dict) -> None:
+    """Границы вместимости: 1 и 1000 допустимы, 0 и 1001 отклоняются."""
+    for capacity, expected in ((0, 422), (1, 201), (1000, 201), (1001, 422)):
+        response = admin_client.post(
+            "/api/v1/sections",
+            json={
+                "conference_id": conference["id"],
+                "title": f"Граница вместимости {capacity}",
+                "capacity": capacity,
+            },
+        )
+        assert response.status_code == expected, (capacity, response.text)
+
+
 def test_sections_report_free_seats(sections: list[dict]) -> None:
     assert len(sections) == 3
     assert all(section["free_seats"] == 3 for section in sections)
