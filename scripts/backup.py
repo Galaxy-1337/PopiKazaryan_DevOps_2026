@@ -5,6 +5,9 @@
 
 Backups are stored in the ``backups/`` directory, which is excluded from Git.
 
+The functions accept an explicit database URL and backup directory, so the same
+code is used by the command line and by the safe check ``scripts.backup_check``.
+
 Console output is ASCII-only: Windows consoles decode program output using the
 system code page, so non-ASCII text would be displayed as garbage.
 
@@ -29,26 +32,29 @@ def _timestamp() -> str:
     return datetime.now().strftime("%Y%m%d-%H%M%S")
 
 
-def backup_sqlite() -> Path:
-    settings = get_settings()
-    source = Path(settings.database_url.split("///", 1)[-1])
+def _sqlite_path(database_url: str) -> Path:
+    return Path(database_url.split("///", 1)[-1])
+
+
+def backup_sqlite(database_url: str, backup_dir: Path = BACKUP_DIR) -> Path:
+    """Скопировать файл базы SQLite."""
+    source = _sqlite_path(database_url)
     if not source.exists():
         raise FileNotFoundError(f"Database file not found: {source}")
 
-    BACKUP_DIR.mkdir(parents=True, exist_ok=True)
-    target = BACKUP_DIR / f"conference-{_timestamp()}.db"
+    backup_dir.mkdir(parents=True, exist_ok=True)
+    target = backup_dir / f"conference-{_timestamp()}.db"
     shutil.copy2(source, target)
     return target
 
 
-def backup_postgres() -> Path:
-    settings = get_settings()
-    BACKUP_DIR.mkdir(parents=True, exist_ok=True)
-    target = BACKUP_DIR / f"conference-{_timestamp()}.sql"
+def backup_postgres(database_url: str, backup_dir: Path = BACKUP_DIR) -> Path:
+    """Выгрузить базу PostgreSQL командой pg_dump."""
+    backup_dir.mkdir(parents=True, exist_ok=True)
+    target = backup_dir / f"conference-{_timestamp()}.sql"
 
     # postgresql+psycopg2://user:password@host:port/dbname
-    url = settings.database_url
-    credentials, hostpart = url.split("://", 1)[1].split("@", 1)
+    credentials, hostpart = database_url.split("://", 1)[1].split("@", 1)
     user, _, password = credentials.partition(":")
     hostport, _, dbname = hostpart.partition("/")
     host, _, port = hostport.partition(":")
@@ -74,9 +80,16 @@ def backup_postgres() -> Path:
     return target
 
 
+def backup_database(database_url: str, backup_dir: Path = BACKUP_DIR) -> Path:
+    """Создать резервную копию базы по её адресу."""
+    if database_url.startswith("sqlite"):
+        return backup_sqlite(database_url, backup_dir)
+    return backup_postgres(database_url, backup_dir)
+
+
 def main() -> int:
     settings = get_settings()
-    target = backup_sqlite() if settings.is_sqlite else backup_postgres()
+    target = backup_database(settings.database_url)
     size_kb = target.stat().st_size / 1024
     print(f"Backup created: {target} ({size_kb:.1f} KB)")
     return 0

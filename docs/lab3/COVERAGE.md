@@ -14,13 +14,13 @@ pytest --cov=app --cov-report=term-missing --cov-report=xml --cov-report=html --
 
 ## Результат
 
-- тестов: 128;
-- строк в `app`: 2002;
+- тестов: 149;
+- строк в `app`: 2016;
 - не покрыто операторов: 164;
-- покрытие: 91,81%;
+- покрытие: 91,87%;
 - порог: 60% – выполнен.
 
-Число 164 – это непокрытые операторы кода, а не пропущенные тесты: все 128 тестов
+Число 164 – это непокрытые операторы кода, а не пропущенные тесты: все 149 тестов
 выполняются и проходят.
 
 Отчёты:
@@ -85,8 +85,13 @@ pytest --cov=app --cov-report=term-missing --cov-report=xml --cov-report=html --
 | TC-28 | Журналирование | записи 401/422, пароль не попадает в журнал, JSON-формат, нет дублей обработчиков | tests/test_logging.py::test_unauthorized_request_is_logged, test_validation_error_is_logged, test_password_never_appears_in_logs, test_json_formatter_keeps_request_fields, test_configure_logging_does_not_duplicate_handlers | Unit/Integration | есть |
 | TC-29 | Тестовая конфигурация | `.env` отключён, используется изолированная SQLite-база | tests/test_test_config.py::test_dotenv_is_disabled_for_tests, test_tests_use_isolated_sqlite_database | Unit | есть |
 
+| TC-30 | Миграции Alembic | пустая база, данные с 0001, downgrade, CHECK-ограничение | tests/test_alembic_migrations.py | Integration |
+| TC-31 | Крайний срок приёма заявок | создание, изменение, границы, запрет участнику | tests/test_registration_deadline.py | Integration |
+| TC-32 | Резервное копирование и восстановление | сценарий восстановления, ошибки отсутствия файлов, список копий | tests/test_backup_restore.py | Integration |
+| TC-33 | Проверки миграций и backup | `migration_check` и `backup_check` не находят ошибок | tests/test_alembic_migrations.py::test_safe_migration_check_passes, tests/test_backup_restore.py::test_safe_backup_check_passes | Integration |
+
 ## Как сверялось
 
-1. `python -m pytest -q` – 128 passed;
-2. `make coverage` (через `.venv` на Windows) – 91,81%, порог 60% выполнен;
+1. `python -m pytest -q` – 149 passed;
+2. `make coverage` (через `.venv` на Windows) – 91,87%, порог 60% выполнен;
 3. матрица составлена по именам тестов в `tests/test_*.py`.

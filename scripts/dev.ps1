@@ -21,7 +21,7 @@
 param(
     [Parameter(Position = 0)]
     [ValidateSet('help', 'setup', 'run', 'test', 'quality', 'lint', 'format',
-        'migrate', 'backup', 'restore', 'verify', 'up', 'down', 'logs',
+        'migrate', 'migrate-check', 'backup', 'backup-check', 'restore', 'verify', 'up', 'down', 'logs',
         'container-check', 'version', 'clean')]
     [string]$Command = 'help',
 
@@ -61,8 +61,10 @@ function Show-Help {
     Write-Host '  quality          Formatting and static analysis'
     Write-Host '  lint             Static analysis only (ruff check)'
     Write-Host '  format           Apply automatic formatting'
-    Write-Host '  migrate          Apply migrations / create database schema'
+    Write-Host '  migrate          Apply Alembic migrations'
+    Write-Host '  migrate-check    Check migrations on a temporary database'
     Write-Host '  backup           Create a database backup'
+    Write-Host '  backup-check     Safe backup/restore check on a temporary database'
     Write-Host '  restore -File F  Restore the database from a backup'
     Write-Host '  verify           Full set of local checks before commit'
     Write-Host '  up               Start containers (app + PostgreSQL)'
@@ -102,8 +104,10 @@ switch ($Command) {
     }
 
     'migrate' { Invoke-Py -m scripts.migrate }
+    'migrate-check' { Invoke-Py -m scripts.migration_check }
 
     'backup' { Invoke-Py -m scripts.backup }
+    'backup-check' { Invoke-Py -m scripts.backup_check }
 
     'restore' {
         if (-not $File) {
@@ -113,14 +117,21 @@ switch ($Command) {
     }
 
     'verify' {
-        Write-Host '[verify] 1/4 ruff format --check' -ForegroundColor Cyan
+        Write-Host '[verify] 1/7 ruff format --check' -ForegroundColor Cyan
         Invoke-Py -m ruff format --check .
-        Write-Host '[verify] 2/4 ruff check' -ForegroundColor Cyan
+        Write-Host '[verify] 2/7 ruff check' -ForegroundColor Cyan
         Invoke-Py -m ruff check .
-        Write-Host '[verify] 3/4 pytest' -ForegroundColor Cyan
-        Invoke-Py -m pytest -q
-        Write-Host '[verify] 4/4 smoke check' -ForegroundColor Cyan
+        Write-Host '[verify] 3/7 bandit (SAST)' -ForegroundColor Cyan
+        $banditArgs = @('-m', 'bandit', '-r', 'app', '-f', 'txt', '-o', 'bandit.txt')
+        Invoke-Py @banditArgs
+        Write-Host '[verify] 4/7 pytest with coverage' -ForegroundColor Cyan
+        Invoke-Py -m pytest --cov=app --cov-report=term-missing --cov-fail-under=60 -q
+        Write-Host '[verify] 5/7 smoke check' -ForegroundColor Cyan
         Invoke-Py -m scripts.smoke
+        Write-Host '[verify] 6/7 migration check' -ForegroundColor Cyan
+        Invoke-Py -m scripts.migration_check
+        Write-Host '[verify] 7/7 backup/restore check' -ForegroundColor Cyan
+        Invoke-Py -m scripts.backup_check
         Write-Host '[verify] All local checks passed' -ForegroundColor Green
     }
 

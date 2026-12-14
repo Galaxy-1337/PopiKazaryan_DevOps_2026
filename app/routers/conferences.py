@@ -111,6 +111,16 @@ def update_conference(
             http_status=status.HTTP_400_BAD_REQUEST,
         )
 
+    if (
+        conference.registration_deadline is not None
+        and conference.registration_deadline > conference.starts_on
+    ):
+        raise conflict(
+            "invalid_registration_deadline",
+            "Крайний срок приёма заявок не может быть позже даты начала конференции",
+            http_status=status.HTTP_400_BAD_REQUEST,
+        )
+
     db.commit()
     db.refresh(conference)
     return conference
