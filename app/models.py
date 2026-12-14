@@ -33,6 +33,7 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
@@ -143,6 +144,8 @@ class Conference(Base):
     description: Mapped[str | None] = mapped_column(Text)
     starts_on: Mapped[date] = mapped_column(Date, nullable=False)
     ends_on: Mapped[date] = mapped_column(Date, nullable=False)
+    # Крайний срок приёма заявок: не позже даты начала конференции.
+    registration_deadline: Mapped[date | None] = mapped_column(Date)
     location: Mapped[str] = mapped_column(String(200), nullable=False, default="Москва")
     fee_amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False, default=Decimal("0.00"))
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
@@ -158,6 +161,10 @@ class Conference(Base):
     __table_args__ = (
         CheckConstraint("ends_on >= starts_on", name="ck_conference_dates"),
         CheckConstraint("fee_amount >= 0", name="ck_conference_fee_non_negative"),
+        CheckConstraint(
+            "registration_deadline IS NULL OR registration_deadline <= starts_on",
+            name="ck_conference_registration_deadline",
+        ),
     )
 
     @property
@@ -295,6 +302,8 @@ class Application(Base):
         # через одну универсальную учётную запись можно подать заявки на разных
         # людей — правило сравнивает данные заявки, а не того, кто её подал.
         UniqueConstraint("conference_id", "section_id", "participant_id", name="uq_application_unique"),
+        # Ускоряет выборки по конференции и статусу (заполненность секций, отчёты).
+        Index("ix_applications_conference_status", "conference_id", "status"),
     )
 
     def __repr__(self) -> str:  # pragma: no cover

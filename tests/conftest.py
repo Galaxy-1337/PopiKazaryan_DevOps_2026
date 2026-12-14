@@ -29,7 +29,9 @@ import pytest
 # разработчика не влияли на результаты тестов.
 TEST_DB = Path("data/test_conference.db").resolve()
 os.environ["CONFERENCE_SKIP_DOTENV"] = "1"
-os.environ.setdefault("DATABASE_URL", f"sqlite+pysqlite:///{TEST_DB.as_posix()}")
+# Тесты всегда используют отдельную SQLite-базу, даже если в окружении
+# остался DATABASE_URL от рабочего запуска или CI.
+os.environ["DATABASE_URL"] = f"sqlite+pysqlite:///{TEST_DB.as_posix()}"
 os.environ.setdefault("SEED_DEMO_DATA", "true")
 os.environ.setdefault("ADMIN_EMAIL", "organizer@example.com")
 os.environ.setdefault("ADMIN_PASSWORD", "Conference2026")
@@ -80,6 +82,13 @@ def _login(client: TestClient, credentials: tuple[str, str]) -> TestClient:
     return client
 
 
+def _assert_isolated_database() -> None:
+    """Защита: тесты не должны работать с рабочей базой."""
+    database = engine.url.database or ""
+    if engine.url.get_backend_name() != "sqlite" or "test" not in database.lower():
+        raise RuntimeError("Tests must use the isolated SQLite test database")
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _prepare_database() -> Iterator[None]:
     """Убрать тестовую базу до и после прогона.
@@ -87,6 +96,7 @@ def _prepare_database() -> Iterator[None]:
     Иначе в ней остаются учётные записи прошлых запусков со старым паролем, и
     вход в тестах перестаёт работать.
     """
+    _assert_isolated_database()
     TEST_DB.parent.mkdir(parents=True, exist_ok=True)
     if TEST_DB.exists():
         TEST_DB.unlink()

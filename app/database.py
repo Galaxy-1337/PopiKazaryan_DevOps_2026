@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -44,8 +45,12 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False
 
 @event.listens_for(Engine, "connect")
 def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:  # noqa: ANN001
-    """Включить контроль внешних ключей в SQLite (по умолчанию выключен)."""
-    if _settings.is_sqlite:
+    """Включить контроль внешних ключей в SQLite (по умолчанию выключен).
+
+    Проверяется тип соединения, а не настройка приложения: слушатель срабатывает
+    для любого движка, в том числе для отдельного подключения к PostgreSQL.
+    """
+    if isinstance(dbapi_connection, sqlite3.Connection):
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.close()

@@ -55,6 +55,7 @@ class ConferenceCreate(BaseModel):
     description: str | None = None
     starts_on: date
     ends_on: date
+    registration_deadline: date | None = None
     location: Annotated[str, Field(min_length=1, max_length=200)] = "Москва"
     fee_amount: Annotated[Decimal, Field(ge=0)] = Decimal("0.00")
     is_active: bool = True
@@ -67,12 +68,21 @@ class ConferenceCreate(BaseModel):
             raise ValueError("Дата окончания не может быть раньше даты начала")
         return value
 
+    @field_validator("registration_deadline")
+    @classmethod
+    def _check_registration_deadline(cls, value: date | None, info) -> date | None:  # noqa: ANN001
+        starts_on = info.data.get("starts_on")
+        if value is not None and starts_on is not None and value > starts_on:
+            raise ValueError("Крайний срок приёма заявок не может быть позже даты начала конференции")
+        return value
+
 
 class ConferenceUpdate(BaseModel):
     title: NonEmptyStr | None = None
     description: str | None = None
     starts_on: date | None = None
     ends_on: date | None = None
+    registration_deadline: date | None = None
     location: Annotated[str, Field(min_length=1, max_length=200)] | None = None
     fee_amount: Annotated[Decimal, Field(ge=0)] | None = None
     is_active: bool | None = None
@@ -87,6 +97,7 @@ class ConferenceOut(BaseModel):
     description: str | None
     starts_on: date
     ends_on: date
+    registration_deadline: date | None
     location: str
     fee_amount: Decimal
     is_active: bool
