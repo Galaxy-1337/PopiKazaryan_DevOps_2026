@@ -2,8 +2,59 @@
 # На Windows используйте make из Git for Windows/MSYS2 или scripts\dev.ps1.
 
 PYTHON ?= python
+FILE ?=
 
-.PHONY: setup
+ifeq ($(OS),Windows_NT)
+VENV_PYTHON := .venv/Scripts/python.exe
+else
+VENV_PYTHON := .venv/bin/python
+endif
+
+.PHONY: help setup run test quality lint format migrate backup restore verify
+
+help:
+	@echo make setup            initial setup: venv, dependencies, .env, schema
+	@echo make run              run application on 127.0.0.1:8000
+	@echo make test             automated tests
+	@echo make quality          ruff format --check and ruff check
+	@echo make lint             ruff check only
+	@echo make format           format code with ruff
+	@echo make migrate          apply database schema
+	@echo make backup           create database backup
+	@echo make restore FILE=... restore database from backup
+	@echo make verify           full local verification
 
 setup:
 	$(PYTHON) -m scripts.setup
+
+run:
+	$(VENV_PYTHON) -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+
+test:
+	$(VENV_PYTHON) -m pytest -q
+
+quality:
+	$(VENV_PYTHON) -m ruff format --check .
+	$(VENV_PYTHON) -m ruff check .
+
+lint:
+	$(VENV_PYTHON) -m ruff check .
+
+format:
+	$(VENV_PYTHON) -m ruff format .
+	$(VENV_PYTHON) -m ruff check --fix .
+
+migrate:
+	$(VENV_PYTHON) -m scripts.migrate
+
+backup:
+	$(VENV_PYTHON) -m scripts.backup
+
+restore:
+	$(VENV_PYTHON) -m scripts.restore $(FILE)
+
+verify:
+	$(VENV_PYTHON) -m ruff format --check .
+	$(VENV_PYTHON) -m ruff check .
+	$(VENV_PYTHON) -m pytest -q
+	$(VENV_PYTHON) -m scripts.smoke
