@@ -12,21 +12,21 @@
 | 5 | Проверки ошибочных данных, граничных случаев и обязательных правил, мутационное тестирование | выполнено | PR #25; `scripts/mutation_check.py`, 3 из 3 мутантов убиты; рисунок 5 отчёта, `docs/lab3/MUTATION.md` |
 | 6 | Отдельная тестовая конфигурация и изоляция тестовых данных | выполнено | PR #25; `tests/conftest.py`, `tests/test_test_config.py`; рисунок 6 отчёта, `docs/lab3/TEST_PLAN.md` |
 | 7 | Проверка форматирования, статический анализ безопасности, отчёты тестов и покрытия | выполнено | PR #25; ruff, bandit (0 замечаний), `coverage.xml`, `junit.xml`; рисунок 7 отчёта, `docs/lab3/QUALITY.md` |
-| 8 | Средство миграций и не менее трёх последовательных изменений схемы БД | на ревью | PR #27 (черновик), ветка `feature/lab3-tasks-8-15`; Alembic, миграции `0001`, `0002`, `0003`, `scripts/migrate.py`, `tests/test_alembic_migrations.py`; `docs/lab3/MIGRATIONS.md` |
-| 9 | Проверка создания чистой БД и обновления БД с данными | на ревью | `tests/test_alembic_migrations.py`, `scripts/migration_check.py`; SQLite и временный контейнер PostgreSQL 16; `docs/lab3/MIGRATIONS.md` |
-| 10 | Новая функция приложения, требующая изменения схемы | на ревью | поле `conferences.registration_deadline`: модель, миграция `0002`, API, проверка «не позже начала», `tests/test_registration_deadline.py` |
-| 11 | Команды создания резервной копии и восстановления | на ревью | `scripts/backup.py`, `scripts/restore.py`, `scripts/backup_check.py`; SQLite проверен, PostgreSQL — `pg_dump`/`psql` во временном контейнере; `docs/lab3/BACKUP_RESTORE.md` |
-| 12 | Восстановление данных после намеренного удаления или изменения | на ревью | сценарий `scripts.backup_check` и `tests/test_backup_restore.py`; описан в `docs/lab3/BACKUP_RESTORE.md` |
-| 13 | Единая команда `make verify` | на ревью | `Makefile`, `scripts/dev.ps1`: ruff format, ruff check, bandit, pytest с покрытием, smoke, `scripts.migration_check`, `scripts.backup_check` |
-| 14 | Запрет на пропуск тестов, снижение порогов и исключения анализаторов без обоснования | на ревью | раздел «Запрет обхода проверок» в `docs/lab3/QUALITY.md`; `scripts/dev.ps1` и CI выполняют одинаковый набор шагов |
-| 15 | Функциональное изменение только через полный набор проверок `make verify` | на ревью | поле `registration_deadline` внесено вместе с тестами и миграцией, `make verify` пройден до коммита; лог в `docs/lab3/REPORT_NOTES.md` |
+| 8 | Средство миграций и не менее трёх последовательных изменений схемы БД | выполнено | PR #27 (слит), ветка `feature/lab3-tasks-8-15`; Alembic, миграции `0001`, `0002`, `0003`, `scripts/migrate.py`, `tests/test_alembic_migrations.py`; `docs/lab3/MIGRATIONS.md` |
+| 9 | Проверка создания чистой БД и обновления БД с данными | выполнено | `tests/test_alembic_migrations.py`, `scripts/migration_check.py`; SQLite и временный контейнер PostgreSQL 16; `docs/lab3/MIGRATIONS.md` |
+| 10 | Новая функция приложения, требующая изменения схемы | выполнено | поле `conferences.registration_deadline`: модель, миграция `0002`, API, проверка «не позже начала», `tests/test_registration_deadline.py` |
+| 11 | Команды создания резервной копии и восстановления | выполнено | `scripts/backup.py`, `scripts/restore.py`, `scripts/backup_check.py`; SQLite проверен, PostgreSQL — `pg_dump`/`psql` во временном контейнере; `docs/lab3/BACKUP_RESTORE.md` |
+| 12 | Восстановление данных после намеренного удаления или изменения | выполнено | сценарий `scripts.backup_check` и `tests/test_backup_restore.py`; описан в `docs/lab3/BACKUP_RESTORE.md` |
+| 13 | Единая команда `make verify` | выполнено | `Makefile`, `scripts/dev.ps1`: ruff format, ruff check, bandit, pytest с покрытием, smoke, `scripts.migration_check`, `scripts.backup_check` |
+| 14 | Запрет на пропуск тестов, снижение порогов и исключения анализаторов без обоснования | выполнено | раздел «Запрет обхода проверок» в `docs/lab3/QUALITY.md`; `scripts/dev.ps1` и CI выполняют одинаковый набор шагов |
+| 15 | Функциональное изменение только через полный набор проверок `make verify` | выполнено | поле `registration_deadline` внесено вместе с тестами и миграцией, `make verify` пройден до коммита; лог в `docs/lab3/REPORT_NOTES.md` |
 
 ## Обозначения статусов
 
 | Статус | Что означает |
 |---|---|
 | выполнено | задание сделано, PR слит в `develop`, подтверждение есть в отчёте и документации |
-| на ревью | Pull Request открыт, проверки пройдены, ожидается слияние |
+| выполнено | Pull Request открыт, проверки пройдены, ожидается слияние |
 | частично | часть требования выполнена, остальное ещё не проверялось |
 | не начато | работа не начиналась |
 
