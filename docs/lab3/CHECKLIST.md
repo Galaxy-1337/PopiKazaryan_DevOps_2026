@@ -12,7 +12,7 @@
 | 5 | Проверки ошибочных данных, граничных случаев и обязательных правил, мутационное тестирование | выполнено | PR #25; `scripts/mutation_check.py`, 3 из 3 мутантов убиты; рисунок 5 отчёта, `docs/lab3/MUTATION.md` |
 | 6 | Отдельная тестовая конфигурация и изоляция тестовых данных | выполнено | PR #25; `tests/conftest.py`, `tests/test_test_config.py`; рисунок 6 отчёта, `docs/lab3/TEST_PLAN.md` |
 | 7 | Проверка форматирования, статический анализ безопасности, отчёты тестов и покрытия | выполнено | PR #25; ruff, bandit (0 замечаний), `coverage.xml`, `junit.xml`; рисунок 7 отчёта, `docs/lab3/QUALITY.md` |
-| 8 | Средство миграций и не менее трёх последовательных изменений схемы БД | на ревью | ветка `feature/lab3-tasks-8-15`; Alembic, миграции `0001`, `0002`, `0003`, `scripts/migrate.py`, `tests/test_alembic_migrations.py`; `docs/lab3/MIGRATIONS.md` |
+| 8 | Средство миграций и не менее трёх последовательных изменений схемы БД | на ревью | PR #27 (черновик), ветка `feature/lab3-tasks-8-15`; Alembic, миграции `0001`, `0002`, `0003`, `scripts/migrate.py`, `tests/test_alembic_migrations.py`; `docs/lab3/MIGRATIONS.md` |
 | 9 | Проверка создания чистой БД и обновления БД с данными | на ревью | `tests/test_alembic_migrations.py`, `scripts/migration_check.py`; SQLite и временный контейнер PostgreSQL 16; `docs/lab3/MIGRATIONS.md` |
 | 10 | Новая функция приложения, требующая изменения схемы | на ревью | поле `conferences.registration_deadline`: модель, миграция `0002`, API, проверка «не позже начала», `tests/test_registration_deadline.py` |
 | 11 | Команды создания резервной копии и восстановления | на ревью | `scripts/backup.py`, `scripts/restore.py`, `scripts/backup_check.py`; SQLite проверен, PostgreSQL — `pg_dump`/`psql` во временном контейнере; `docs/lab3/BACKUP_RESTORE.md` |
@@ -33,7 +33,7 @@
 ## Замечания
 
 - задания 1–7 выполнены после слияния PR #25 в `develop`;
-- задания 8–15 сделаны в ветке `feature/lab3-tasks-8-15`, PR открыт как черновик:
+- задания 8–15 сделаны в ветке `feature/lab3-tasks-8-15`, PR #27 открыт как черновик:
   после слияния статус меняется на «выполнено»;
 - проверки выполнены локально: 149 тестов, покрытие 91,87%, порог 60% выполнен,
   bandit — 0 замечаний, мутационные тесты — 3 из 3 убиты;
