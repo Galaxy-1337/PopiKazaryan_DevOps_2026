@@ -24,6 +24,7 @@ pytest --cov=app --cov-report=term-missing --cov-report=xml --cov-report=html --
 
 - `coverage.xml`;
 - `htmlcov/index.html`;
+- `junit.xml` – JUnit-отчёт тестов;
 - вывод в консоль.
 
 ## Тестовые данные

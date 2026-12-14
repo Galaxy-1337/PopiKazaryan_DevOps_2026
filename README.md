@@ -216,6 +216,7 @@ docker compose down                   # остановка (данные сох�
 | `make mutate` | проверка обнаружения изменения условий |
 | `make quality` | `ruff format --check` и `ruff check` |
 | `make lint` | только `ruff check` |
+| `make sast` | статический анализ безопасности (`bandit`) |
 | `make format` | форматирование кода |
 | `make migrate` | применение схемы БД |
 | `make backup` | резервная копия БД |

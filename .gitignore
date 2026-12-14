@@ -34,6 +34,8 @@ env/
 .coverage.*
 coverage.xml
 htmlcov/
+junit.xml
+bandit.txt
 .hypothesis/
 
 # --- Редакторы и ОС ---------------------------------------------------

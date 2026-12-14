@@ -10,7 +10,7 @@ else
 VENV_PYTHON := .venv/bin/python
 endif
 
-.PHONY: help setup run test coverage mutate quality lint format migrate backup restore verify
+.PHONY: help setup run test coverage mutate quality lint sast format migrate backup restore verify
 
 help:
 	@echo make setup            initial setup: venv, dependencies, .env, schema
@@ -20,6 +20,7 @@ help:
 	@echo make mutate           check that tests detect changed conditions
 	@echo make quality          ruff format --check and ruff check
 	@echo make lint             ruff check only
+	@echo make sast             bandit security analysis
 	@echo make format           format code with ruff
 	@echo make migrate          apply database schema
 	@echo make backup           create database backup
@@ -36,7 +37,7 @@ test:
 	$(VENV_PYTHON) -m pytest -q
 
 coverage:
-	$(VENV_PYTHON) -m pytest --cov=app --cov-report=term-missing --cov-report=xml --cov-report=html --cov-fail-under=60 -q
+	$(VENV_PYTHON) -m pytest --cov=app --cov-report=term-missing --cov-report=xml --cov-report=html --junitxml=junit.xml --cov-fail-under=60 -q
 
 mutate:
 	$(VENV_PYTHON) -m scripts.mutation_check
@@ -47,6 +48,9 @@ quality:
 
 lint:
 	$(VENV_PYTHON) -m ruff check .
+
+sast:
+	$(VENV_PYTHON) -m bandit -r app -f txt -o bandit.txt
 
 format:
 	$(VENV_PYTHON) -m ruff format .

@@ -28,6 +28,7 @@ Windows без `make`:
 | `make mutate` | проверяет, что тесты ловят изменение условий | `make mutate` |
 | `make quality` | проверяет форматирование и линтер | `make quality` |
 | `make lint` | только `ruff check` | `make lint` |
+| `make sast` | статический анализ безопасности (`bandit`) | `make sast` |
 | `make format` | форматирует код | `make format` |
 | `make migrate` | применяет схему БД через `scripts.migrate` | `make migrate` |
 | `make backup` | создаёт резервную копию | `make backup` |

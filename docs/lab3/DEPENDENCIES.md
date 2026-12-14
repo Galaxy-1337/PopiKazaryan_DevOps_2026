@@ -21,7 +21,8 @@
 - pytest-cov;
 - coverage;
 - httpx;
-- ruff.
+- ruff;
+- bandit.
 
 Файл подключает `requirements.txt`, поэтому установка `requirements-dev.txt` задаёт и runtime-зависимости.
 
