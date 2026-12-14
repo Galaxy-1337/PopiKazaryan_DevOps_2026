@@ -13,7 +13,7 @@
 | 6 | Отдельная тестовая конфигурация и изоляция тестовых данных | выполнено | PR #25; `tests/conftest.py`, `tests/test_test_config.py`; рисунок 6 отчёта, `docs/lab3/TEST_PLAN.md` |
 | 7 | Проверка форматирования, статический анализ безопасности, отчёты тестов и покрытия | выполнено | PR #25; ruff, bandit (0 замечаний), `coverage.xml`, `junit.xml`; рисунок 7 отчёта, `docs/lab3/QUALITY.md` |
 | 8 | Средство миграций и не менее трёх последовательных изменений схемы БД | выполнено | PR #27 (слит), ветка `feature/lab3-tasks-8-15`; Alembic, миграции `0001`, `0002`, `0003`, `scripts/migrate.py`, `tests/test_alembic_migrations.py`; `docs/lab3/MIGRATIONS.md` |
-| 9 | Проверка создания чистой БД и обновления БД с данными | выполнено | `tests/test_alembic_migrations.py`, `scripts/migration_check.py`; SQLite и временный контейнер PostgreSQL 16; `docs/lab3/MIGRATIONS.md` |
+| 9 | Проверка создания чистой БД и обновления БД с данными | выполнено | `tests/test_alembic_migrations.py`, `scripts/migration_check.py`; SQLite, PostgreSQL 17 на ВМ и PostgreSQL 16 в контейнере; `docs/lab3/MIGRATIONS.md` |
 | 10 | Новая функция приложения, требующая изменения схемы | выполнено | поле `conferences.registration_deadline`: модель, миграция `0002`, API, проверка «не позже начала», `tests/test_registration_deadline.py` |
 | 11 | Команды создания резервной копии и восстановления | выполнено | `scripts/backup.py`, `scripts/restore.py`, `scripts/backup_check.py`; SQLite проверен, PostgreSQL — `pg_dump`/`psql` во временном контейнере; `docs/lab3/BACKUP_RESTORE.md` |
 | 12 | Восстановление данных после намеренного удаления или изменения | выполнено | сценарий `scripts.backup_check` и `tests/test_backup_restore.py`; описан в `docs/lab3/BACKUP_RESTORE.md` |
