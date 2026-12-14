@@ -24,6 +24,7 @@ Windows без `make`:
 | `make setup` | создаёт `.venv`, устанавливает зависимости, готовит `.env`, применяет схему | `make setup` |
 | `make run` | запускает приложение на `127.0.0.1:8000` | `make run` |
 | `make test` | запускает pytest | `make test` |
+| `make coverage` | тесты с покрытием, порог 40%, XML/HTML-отчёты | `make coverage` |
 | `make quality` | проверяет форматирование и линтер | `make quality` |
 | `make lint` | только `ruff check` | `make lint` |
 | `make format` | форматирует код | `make format` |

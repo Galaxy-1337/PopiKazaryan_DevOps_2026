@@ -18,6 +18,8 @@
 `requirements-dev.txt` содержит точные версии:
 
 - pytest;
+- pytest-cov;
+- coverage;
 - httpx;
 - ruff.
 

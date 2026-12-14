@@ -10,12 +10,13 @@ else
 VENV_PYTHON := .venv/bin/python
 endif
 
-.PHONY: help setup run test quality lint format migrate backup restore verify
+.PHONY: help setup run test coverage quality lint format migrate backup restore verify
 
 help:
 	@echo make setup            initial setup: venv, dependencies, .env, schema
 	@echo make run              run application on 127.0.0.1:8000
 	@echo make test             automated tests
+	@echo make coverage         tests with coverage reports and threshold 40
 	@echo make quality          ruff format --check and ruff check
 	@echo make lint             ruff check only
 	@echo make format           format code with ruff
@@ -32,6 +33,9 @@ run:
 
 test:
 	$(VENV_PYTHON) -m pytest -q
+
+coverage:
+	$(VENV_PYTHON) -m pytest --cov=app --cov-report=term-missing --cov-report=xml --cov-report=html --cov-fail-under=40 -q
 
 quality:
 	$(VENV_PYTHON) -m ruff format --check .
