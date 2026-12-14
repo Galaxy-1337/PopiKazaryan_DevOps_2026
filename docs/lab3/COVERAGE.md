@@ -16,7 +16,7 @@ pytest --cov=app --cov-report=term-missing --cov-report=xml --cov-report=html --
 
 - тестов: 128;
 - строк в `app`: 2002;
-- пропущено: 164;
+- не покрыто операторов: 164;
 - покрытие: 91,81%;
 - порог: 60% – выполнен.
 
