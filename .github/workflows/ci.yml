@@ -86,6 +86,12 @@ jobs:
           SEED_DEMO_DATA: "false"
         run: python -m scripts.migrate
 
+      - name: Проверка миграций на временной базе (migration_check)
+        run: python -m scripts.migration_check
+
+      - name: Проверка backup/restore на временной базе (backup_check)
+        run: python -m scripts.backup_check
+
   container:
     name: Сборка и проверка контейнера
     runs-on: ubuntu-latest

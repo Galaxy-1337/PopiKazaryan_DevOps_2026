@@ -20,6 +20,7 @@ dependencies = [
     "Jinja2==3.1.6",
     "python-multipart==0.0.34",
     "psycopg2-binary==2.9.13",
+    "alembic==1.20.1",
 ]
 
 [project.optional-dependencies]

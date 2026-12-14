@@ -11,7 +11,8 @@
 - email-validator;
 - Jinja2;
 - python-multipart;
-- psycopg2-binary.
+- psycopg2-binary;
+- alembic (миграции схемы).
 
 ## Зависимости разработки
 

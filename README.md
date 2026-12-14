@@ -218,8 +218,10 @@ docker compose down                   # остановка (данные сох�
 | `make lint` | только `ruff check` |
 | `make sast` | статический анализ безопасности (`bandit`) |
 | `make format` | форматирование кода |
-| `make migrate` | применение схемы БД |
+| `make migrate` | применение миграций Alembic (`alembic upgrade head`) |
+| `make migrate-check` | проверка миграций на временной базе |
 | `make backup` | резервная копия БД |
+| `make backup-check` | безопасная проверка backup/restore на временной базе |
 | `make restore FILE=backups/<файл>` | восстановление из копии |
 | `make verify` | полный набор локальных проверок |
 
@@ -234,7 +236,9 @@ docker compose down                   # остановка (данные сох�
 | `run` | локальный запуск |
 | `test`, `quality`, `lint`, `format` | тесты, проверки, форматирование |
 | `verify` | полный набор проверок перед коммитом |
-| `migrate` | схема базы данных |
+| `migrate` | миграции Alembic |
+| `migrate-check` | проверка миграций на временной базе |
+| `backup-check` | проверка backup/restore на временной базе |
 | `backup`, `restore` | резервная копия и восстановление |
 | `up`, `down`, `logs`, `container-check` | контейнеры |
 | `version`, `clean` | версия приложения, очистка кэшей |

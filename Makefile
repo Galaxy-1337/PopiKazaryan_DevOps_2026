@@ -10,7 +10,7 @@ else
 VENV_PYTHON := .venv/bin/python
 endif
 
-.PHONY: help setup run test coverage mutate quality lint sast format migrate backup restore verify
+.PHONY: help setup run test coverage mutate quality lint sast format migrate migrate-check backup backup-check restore verify
 
 help:
 	@echo make setup            initial setup: venv, dependencies, .env, schema
@@ -22,8 +22,10 @@ help:
 	@echo make lint             ruff check only
 	@echo make sast             bandit security analysis
 	@echo make format           format code with ruff
-	@echo make migrate          apply database schema
+	@echo make migrate          apply database schema (Alembic)
+	@echo make migrate-check    check migrations on a temporary database
 	@echo make backup           create database backup
+	@echo make backup-check     safe backup/restore check on a temporary database
 	@echo make restore FILE=... restore database from backup
 	@echo make verify           full local verification
 
@@ -59,8 +61,14 @@ format:
 migrate:
 	$(VENV_PYTHON) -m scripts.migrate
 
+migrate-check:
+	$(VENV_PYTHON) -m scripts.migration_check
+
 backup:
 	$(VENV_PYTHON) -m scripts.backup
+
+backup-check:
+	$(VENV_PYTHON) -m scripts.backup_check
 
 restore:
 	$(VENV_PYTHON) -m scripts.restore $(FILE)
@@ -68,5 +76,9 @@ restore:
 verify:
 	$(VENV_PYTHON) -m ruff format --check .
 	$(VENV_PYTHON) -m ruff check .
-	$(VENV_PYTHON) -m pytest -q
+	$(VENV_PYTHON) -m bandit -r app -f txt -o bandit.txt
+	$(VENV_PYTHON) -m pytest --cov=app --cov-report=term-missing --cov-fail-under=60 -q
 	$(VENV_PYTHON) -m scripts.smoke
+	$(VENV_PYTHON) -m scripts.migration_check
+	$(VENV_PYTHON) -m scripts.backup_check
+	@echo "make verify: all checks passed"

@@ -1,5 +1,8 @@
 """Restore the database from a backup.
 
+The functions accept an explicit database URL, so the same code is used by the
+command line and by the safe check ``scripts.backup_check``.
+
 Console output is ASCII-only: Windows consoles decode program output using the
 system code page, so non-ASCII text would be displayed as garbage.
 
@@ -20,11 +23,11 @@ from app.config import get_settings
 BACKUP_DIR = Path("backups")
 
 
-def list_backups() -> int:
-    if not BACKUP_DIR.exists():
+def list_backups(backup_dir: Path = BACKUP_DIR) -> int:
+    if not backup_dir.exists():
         print("Directory backups/ does not exist - no backups found")
         return 0
-    files = sorted(BACKUP_DIR.iterdir())
+    files = sorted(backup_dir.iterdir())
     if not files:
         print("No backups found")
         return 0
@@ -34,9 +37,9 @@ def list_backups() -> int:
     return 0
 
 
-def restore_sqlite(archive: Path) -> None:
-    settings = get_settings()
-    target = Path(settings.database_url.split("///", 1)[-1])
+def restore_sqlite(archive: Path, database_url: str) -> None:
+    """Восстановить файл базы SQLite из копии."""
+    target = Path(database_url.split("///", 1)[-1])
     if not archive.exists():
         raise FileNotFoundError(f"Backup not found: {archive}")
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -48,10 +51,10 @@ def restore_sqlite(archive: Path) -> None:
     print(f"Database restored from {archive} -> {target}")
 
 
-def restore_postgres(archive: Path) -> None:
-    settings = get_settings()
-    url = settings.database_url
-    credentials, hostpart = url.split("://", 1)[1].split("@", 1)
+def restore_postgres(archive: Path, database_url: str) -> None:
+    """Восстановить базу PostgreSQL командой psql."""
+    # postgresql+psycopg2://user:password@host:port/dbname
+    credentials, hostpart = database_url.split("://", 1)[1].split("@", 1)
     user, _, password = credentials.partition(":")
     hostport, _, dbname = hostpart.partition("/")
     host, _, port = hostport.partition(":")
@@ -75,16 +78,20 @@ def restore_postgres(archive: Path) -> None:
     print(f"Database restored from {archive}")
 
 
+def restore_database(archive: Path, database_url: str) -> None:
+    """Восстановить базу по её адресу."""
+    if database_url.startswith("sqlite"):
+        restore_sqlite(archive, database_url)
+    else:
+        restore_postgres(archive, database_url)
+
+
 def main(argv: list[str]) -> int:
     if not argv or argv[0] in {"--list", "-l"}:
         return list_backups()
 
     archive = Path(argv[0])
-    settings = get_settings()
-    if settings.is_sqlite:
-        restore_sqlite(archive)
-    else:
-        restore_postgres(archive)
+    restore_database(archive, get_settings().database_url)
     return 0
 
 
