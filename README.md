@@ -212,7 +212,8 @@ docker compose down                   # остановка (данные сох�
 | `make setup` | venv, зависимости, `.env`, схема БД |
 | `make run` | локальный запуск на `127.0.0.1:8000` |
 | `make test` | автоматические тесты |
-| `make coverage` | тесты с отчётами покрытия и порогом 40% |
+| `make coverage` | тесты с отчётами покрытия и порогом 60% |
+| `make mutate` | проверка обнаружения изменения условий |
 | `make quality` | `ruff format --check` и `ruff check` |
 | `make lint` | только `ruff check` |
 | `make format` | форматирование кода |

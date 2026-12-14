@@ -9,16 +9,16 @@ make coverage
 Она запускает:
 
 ```bash
-pytest --cov=app --cov-report=term-missing --cov-report=xml --cov-report=html --cov-fail-under=40 -q
+pytest --cov=app --cov-report=term-missing --cov-report=xml --cov-report=html --cov-fail-under=60 -q
 ```
 
 ## Результат
 
-- тестов: 123;
+- тестов: 126;
 - строк в `app`: 2002;
 - пропущено: 164;
 - покрытие: 91,81%;
-- порог: 40% – выполнен.
+- порог: 60% – выполнен.
 
 Отчёты:
 
