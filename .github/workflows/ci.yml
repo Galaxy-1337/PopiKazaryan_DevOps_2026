@@ -140,12 +140,16 @@ jobs:
           echo "=== docker logs conference-ci ==="
           docker logs conference-ci || true
           echo "=== проверка /internal/health изнутри контейнера ==="
-          docker exec conference-ci curl -fsS http://127.0.0.1:8000/internal/health || true
+          docker exec conference-ci python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/internal/health', timeout=3).read().decode())" || true
 
       - name: Проверка готовности приложения внутри контейнера
         run: python -m scripts.container_check
         env:
           APP_BASE_URL: http://127.0.0.1:8000
+          APP_CONTAINER: conference-ci
+          # CI-задача запускает только контейнер приложения (SQLite),
+          # поэтому проверки базы данных пропускаются.
+          DB_CONTAINER: ""
 
       - name: Логи контейнера при ошибке
         if: failure()

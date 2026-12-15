@@ -10,7 +10,7 @@ else
 VENV_PYTHON := .venv/bin/python
 endif
 
-.PHONY: help setup run test coverage mutate quality lint sast format migrate migrate-check backup backup-check restore verify
+.PHONY: help setup run test coverage mutate quality lint sast format migrate migrate-check backup backup-check restore verify up down container-check
 
 help:
 	@echo make setup            initial setup: venv, dependencies, .env, schema
@@ -28,6 +28,9 @@ help:
 	@echo make backup-check     safe backup/restore check on a temporary database
 	@echo make restore FILE=... restore database from backup
 	@echo make verify           full local verification
+	@echo make up               start containers (app + PostgreSQL)
+	@echo make down             stop containers
+	@echo make container-check  check running containers
 
 setup:
 	$(PYTHON) -m scripts.setup
@@ -82,3 +85,12 @@ verify:
 	$(VENV_PYTHON) -m scripts.migration_check
 	$(VENV_PYTHON) -m scripts.backup_check
 	@echo "make verify: all checks passed"
+
+up:
+	docker compose up --build -d
+
+down:
+	docker compose down
+
+container-check:
+	$(VENV_PYTHON) -m scripts.container_check

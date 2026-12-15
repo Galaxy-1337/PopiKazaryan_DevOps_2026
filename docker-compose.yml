@@ -1,21 +1,31 @@
 # =====================================================================
 #  Контейнерное окружение проекта «Конференция»: приложение + PostgreSQL
-#  Запуск:  docker compose up --build -d
-#  Стоп:    docker compose down
-#  Проверка: python -m scripts.container_check
+#  Запуск:   docker compose up --build -d
+#  Проверка: make container-check
+#  Стоп:     docker compose down
+#
+#  Образы закреплены точными версиями и digest (без latest).
+#  Порт базы данных 5432 не публикуется на хост: база доступна только
+#  приложению внутри сети conference-net.
 # =====================================================================
 name: conference
 
+networks:
+  conference-net:
+    driver: bridge
+
 services:
   db:
-    image: postgres:16-alpine
+    image: postgres:16.16-alpine3.25@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
     container_name: conference-db
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-conference}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-conference}
       POSTGRES_DB: ${POSTGRES_DB:-conference}
-    ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+    expose:
+      - "5432"
+    networks:
+      - conference-net
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
@@ -24,11 +34,20 @@ services:
       timeout: 5s
       retries: 12
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 128M
 
   app:
     build:
       context: .
       dockerfile: Dockerfile
+    image: conference-app:local
     container_name: conference-app
     environment:
       APP_NAME: Конференция
@@ -36,6 +55,8 @@ services:
       APP_DEBUG: "false"
       APP_HOST: 0.0.0.0
       APP_PORT: "8000"
+      # Внутреннее имя сервиса базы: db. Пароль берётся из окружения,
+      # значение по умолчанию — только для демонстрационного запуска.
       DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-conference}:${POSTGRES_PASSWORD:-conference}@db:5432/${POSTGRES_DB:-conference}
       # Адрес администратора не должен быть в служебной зоне (.local): такие
       # адреса не проходят проверку формата e-mail.
@@ -50,10 +71,21 @@ services:
       HOTEL_CONFIRMATION_HOURS: ${HOTEL_CONFIRMATION_HOURS:-48}
     ports:
       - "${APP_PORT:-8000}:8000"
+    networks:
+      - conference-net
     depends_on:
       db:
         condition: service_healthy
     restart: unless-stopped
+    stop_grace_period: 15s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 128M
 
 volumes:
   db-data:
