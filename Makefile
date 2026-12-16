@@ -10,6 +10,10 @@ else
 VENV_PYTHON := .venv/bin/python
 endif
 
+# container-check не использует зависимости приложения: на Linux-ВМ без .venv
+# достаточно системного python3.
+CONTAINER_PYTHON ?= $(if $(wildcard $(VENV_PYTHON)),$(VENV_PYTHON),python3)
+
 .PHONY: help setup run test coverage mutate quality lint sast format migrate migrate-check backup backup-check restore verify up down container-check
 
 help:
@@ -93,4 +97,4 @@ down:
 	docker compose down
 
 container-check:
-	$(VENV_PYTHON) -m scripts.container_check
+	$(CONTAINER_PYTHON) -m scripts.container_check
