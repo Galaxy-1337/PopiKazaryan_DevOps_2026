@@ -179,7 +179,7 @@ make setup
 
 ```powershell
 docker compose up --build -d          # сборка и запуск app + db
-.\scripts\dev.ps1 container-check     # проверка /internal/health
+.\scripts\dev.ps1 container-check     # проверка готовности контейнеров
 .\scripts\dev.ps1 logs                # журналы
 docker compose down                   # остановка (данные сохраняются в томе)
 ```
@@ -224,6 +224,9 @@ docker compose down                   # остановка (данные сох�
 | `make backup-check` | безопасная проверка backup/restore на временной базе |
 | `make restore FILE=backups/<файл>` | восстановление из копии |
 | `make verify` | полный набор локальных проверок |
+| `make up` | запуск контейнеров (app + PostgreSQL) |
+| `make down` | остановка контейнеров |
+| `make container-check` | проверка контейнерного окружения |
 
 ### PowerShell
 
@@ -301,14 +304,18 @@ docker compose down                   # остановка (данные сох�
 
 ```powershell
 docker compose up --build -d        # приложение + PostgreSQL
-.\scripts\dev.ps1 container-check   # проверка /internal/health из контейнера
+.\scripts\dev.ps1 container-check   # проверка контейнеров, health, БД, пользователя и портов
 docker compose down                 # остановка, данные остаются в томе
 docker compose down -v              # удалить том с базой
 ```
 
-Состав: `app` (`python:3.12-slim`, непривилегированный пользователь, `HEALTHCHECK` на
-`/internal/health`) и `db` (`postgres:16-alpine`, том `db-data`, проверка `pg_isready`).
-Приложение стартует после готовности базы.
+Состав: `app` (`python:3.12.16-slim-bookworm` с закреплённым digest, непривилегированный
+пользователь `appuser`, `HEALTHCHECK` на `/internal/health`, exec-форма запуска) и
+`db` (`postgres:16.16-alpine3.25` с digest, том `db-data`, проверка `pg_isready`).
+Приложение стартует после готовности базы и подключается к `db:5432`; порт базы на
+хост не публикуется. Подробнее — [docs/lab4/COMMANDS.md](docs/lab4/COMMANDS.md),
+[docs/lab4/PERSISTENCE.md](docs/lab4/PERSISTENCE.md),
+[docs/lab4/CONTAINER_POLICY.md](docs/lab4/CONTAINER_POLICY.md).
 
 Локально используется SQLite `data/conference.db`, в контейнерах — PostgreSQL; базы
 независимы. Сброс:
