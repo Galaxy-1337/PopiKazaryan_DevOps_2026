@@ -426,6 +426,8 @@ jobs:
         options: --privileged
         env:
           DOCKER_TLS_CERTDIR: ""
+        ports:
+          - "2375:2375"
     steps:
       - name: Download image artifact
         uses: actions/download-artifact@v4
