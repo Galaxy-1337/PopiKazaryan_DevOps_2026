@@ -1,7 +1,3 @@
-# =====================================================================
-#  CI: обязательные автоматические проверки изменения.
-#  Любой коммит и запрос на слияние проходят эти шаги до попадания в main.
-# =====================================================================
 name: CI
 
 on:
@@ -9,152 +5,453 @@ on:
     branches: ["**"]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 env:
-  PYTHON_VERSION: "3.12"
+  PYTHON_IMAGE: python:3.12.16-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
+  DOCKER_HOST: tcp://127.0.0.1:2375
+  DOCKER_TLS_CERTDIR: ""
+  DOCKER_BUILDKIT: "1"
+  APP_IMAGE: conference:${{ github.sha }}
 
 jobs:
-  quality-and-tests:
-    name: Локальные проверки и тесты
+  style:
+    name: Style
     runs-on: ubuntu-latest
-
-    steps:
-      - name: Получение исходного кода
-        uses: actions/checkout@v4
-
-      - name: Установка Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-          cache: pip
-
-      - name: Установка зависимостей
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements-dev.txt
-
-      - name: Форматирование (ruff format --check)
-        run: ruff format --check .
-
-      - name: Статический анализ (ruff check)
-        run: ruff check .
-
-      - name: Статический анализ безопасности (bandit)
-        run: bandit -r app -f txt -o bandit.txt
-
-      - name: Автоматические тесты (pytest)
+    services:
+      docker:
+        image: docker:27.1.1-dind
+        options: --privileged
         env:
-          DATABASE_URL: sqlite+pysqlite:///./data/ci.db
-          SEED_DEMO_DATA: "true"
-          ADMIN_EMAIL: organizer@example.com
-          ADMIN_PASSWORD: Conference2026
-          DEMO_PASSWORD: Conference2026
-          PARTICIPANT_EMAIL: polzovatel@example.ru
-          PARTICIPANT_PASSWORD: Conference2026
-        run: pytest --cov=app --cov-report=term-missing --cov-report=xml --cov-report=html --junitxml=junit.xml --cov-fail-under=60 -q
+          DOCKER_TLS_CERTDIR: ""
+        ports:
+          - "2375:2375"
+        volumes:
+          - ${{ github.workspace }}:${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: Wait for Docker daemon
+        run: |
+          for i in $(seq 1 30); do
+            if docker info >/dev/null 2>&1; then
+              echo "Docker is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Docker did not become ready"
+          docker info
+          exit 1
+      - name: Cache pip dependencies
+        uses: actions/cache@v4
+        with:
+          path: .pip-cache
+          key: pip-${{ runner.os }}-${{ hashFiles('requirements-dev.txt', 'requirements.txt') }}
+      - name: Style checks in DinD
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/src" \
+            -w /src \
+            -e PIP_CACHE_DIR=/src/.pip-cache \
+            -e PIP_DISABLE_PIP_VERSION_CHECK=1 \
+            "$PYTHON_IMAGE" bash -c \
+            "python -m pip install --quiet -r requirements-dev.txt && \
+             ruff format --check . && \
+             ruff check ."
 
-      - name: Загрузка отчётов покрытия
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    services:
+      docker:
+        image: docker:27.1.1-dind
+        options: --privileged
+        env:
+          DOCKER_TLS_CERTDIR: ""
+        ports:
+          - "2375:2375"
+        volumes:
+          - ${{ github.workspace }}:${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: Wait for Docker daemon
+        run: |
+          for i in $(seq 1 30); do
+            if docker info >/dev/null 2>&1; then
+              echo "Docker is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Docker did not become ready"
+          docker info
+          exit 1
+      - name: Cache pip dependencies
+        uses: actions/cache@v4
+        with:
+          path: .pip-cache
+          key: pip-${{ runner.os }}-${{ hashFiles('requirements-dev.txt', 'requirements.txt') }}
+      - name: Tests and coverage in DinD
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/src" \
+            -w /src \
+            -e PIP_CACHE_DIR=/src/.pip-cache \
+            -e PIP_DISABLE_PIP_VERSION_CHECK=1 \
+            -e DATABASE_URL=sqlite+pysqlite:///./data/ci.db \
+            -e SEED_DEMO_DATA=true \
+            -e ADMIN_EMAIL=organizer@example.com \
+            -e ADMIN_PASSWORD="${{ secrets.CI_ADMIN_PASSWORD }}" \
+            -e DEMO_PASSWORD="${{ secrets.CI_DEMO_PASSWORD }}" \
+            -e PARTICIPANT_EMAIL=polzovatel@example.ru \
+            -e PARTICIPANT_PASSWORD="${{ secrets.CI_PARTICIPANT_PASSWORD }}" \
+            "$PYTHON_IMAGE" bash -c \
+            "python -m pip install --quiet -r requirements-dev.txt && \
+             mkdir -p data && \
+             pytest --cov=app --cov-report=term-missing --cov-report=xml --cov-report=html \
+               --junitxml=junit.xml --cov-fail-under=60 -q"
+      - name: Smoke check in DinD
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/src" \
+            -w /src \
+            -e PIP_CACHE_DIR=/src/.pip-cache \
+            -e PIP_DISABLE_PIP_VERSION_CHECK=1 \
+            -e DATABASE_URL=sqlite+pysqlite:///./data/smoke.db \
+            -e SEED_DEMO_DATA=true \
+            -e ADMIN_EMAIL=organizer@example.com \
+            -e ADMIN_PASSWORD="${{ secrets.CI_ADMIN_PASSWORD }}" \
+            -e DEMO_PASSWORD="${{ secrets.CI_DEMO_PASSWORD }}" \
+            -e PARTICIPANT_EMAIL=polzovatel@example.ru \
+            -e PARTICIPANT_PASSWORD="${{ secrets.CI_PARTICIPANT_PASSWORD }}" \
+            -e SMOKE_EMAIL=organizer@example.com \
+            -e SMOKE_PASSWORD="${{ secrets.CI_ADMIN_PASSWORD }}" \
+            "$PYTHON_IMAGE" bash -c \
+            "python -m pip install --quiet -r requirements-dev.txt && \
+             mkdir -p data && \
+             python -m scripts.smoke"
+      - name: Upload test reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coverage
+          name: test-reports
           path: |
             coverage.xml
             htmlcov/
             junit.xml
-            bandit.txt
+          if-no-files-found: ignore
 
-      - name: Дымовая проверка приложения
-        env:
-          DATABASE_URL: sqlite+pysqlite:///./data/smoke.db
-          SEED_DEMO_DATA: "true"
-          ADMIN_EMAIL: organizer@example.com
-          ADMIN_PASSWORD: Conference2026
-          DEMO_PASSWORD: Conference2026
-          PARTICIPANT_EMAIL: polzovatel@example.ru
-          PARTICIPANT_PASSWORD: Conference2026
-          SMOKE_EMAIL: organizer@example.com
-          SMOKE_PASSWORD: Conference2026
-        run: python -m scripts.smoke
-
-      - name: Проверка схемы базы данных (migrate)
-        env:
-          DATABASE_URL: sqlite+pysqlite:///./data/migrate.db
-          SEED_DEMO_DATA: "false"
-        run: python -m scripts.migrate
-
-      - name: Проверка миграций на временной базе (migration_check)
-        run: python -m scripts.migration_check
-
-      - name: Проверка backup/restore на временной базе (backup_check)
-        run: python -m scripts.backup_check
-
-  container:
-    name: Сборка и проверка контейнера
+  migrations:
+    name: Migrations
     runs-on: ubuntu-latest
-    needs: quality-and-tests
-
+    services:
+      docker:
+        image: docker:27.1.1-dind
+        options: --privileged
+        env:
+          DOCKER_TLS_CERTDIR: ""
+        ports:
+          - "2375:2375"
+        volumes:
+          - ${{ github.workspace }}:${{ github.workspace }}
     steps:
-      - name: Получение исходного кода
-        uses: actions/checkout@v4
-
-      - name: Сборка образа
-        run: docker build -t conference:${{ github.sha }} .
-
-      - name: Запуск контейнера
-        run: |
-          docker run -d --name conference-ci \
-            -e DATABASE_URL=sqlite+pysqlite:////app/data/conference.db \
-            -e SEED_DEMO_DATA=true \
-            -e ADMIN_EMAIL=organizer@example.com \
-            -e ADMIN_PASSWORD=Conference2026 \
-            -e PARTICIPANT_EMAIL=polzovatel@example.ru \
-            -e PARTICIPANT_PASSWORD=Conference2026 \
-            -p 8000:8000 conference:${{ github.sha }}
-
-      - name: Ожидание готовности приложения
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: Wait for Docker daemon
         run: |
           for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8000/internal/health; then
-              echo "приложение готово (попытка $i)"
+            if docker info >/dev/null 2>&1; then
+              echo "Docker is ready"
               exit 0
             fi
-            echo "попытка $i: сервис недоступен, ждём 2 с"
             sleep 2
           done
-          echo "::error::Приложение не ответило на /internal/health за 60 секунд"
+          echo "Docker did not become ready"
+          docker info
           exit 1
-
-      - name: Диагностика контейнера при ошибке
-        if: failure()
+      - name: Cache pip dependencies
+        uses: actions/cache@v4
+        with:
+          path: .pip-cache
+          key: pip-${{ runner.os }}-${{ hashFiles('requirements-dev.txt', 'requirements.txt') }}
+      - name: Migration checks in DinD
         run: |
-          echo "=== docker ps -a ==="
-          docker ps -a
-          echo "=== docker inspect (state) ==="
-          docker inspect --format '{{.State.Status}} exit={{.State.ExitCode}} health={{.State.Health.Status}}' conference-ci || true
-          echo "=== процессы внутри контейнера ==="
-          docker top conference-ci || true
-          echo "=== docker logs conference-ci ==="
-          docker logs conference-ci || true
-          echo "=== проверка /internal/health изнутри контейнера ==="
-          docker exec conference-ci python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/internal/health', timeout=3).read().decode())" || true
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/src" \
+            -w /src \
+            -e PIP_CACHE_DIR=/src/.pip-cache \
+            -e PIP_DISABLE_PIP_VERSION_CHECK=1 \
+            -e DATABASE_URL=sqlite+pysqlite:///./data/ci-migrations.db \
+            -e SEED_DEMO_DATA=false \
+            "$PYTHON_IMAGE" bash -c \
+            "python -m pip install --quiet -r requirements-dev.txt && \
+             mkdir -p data && \
+             python -m scripts.migrate && \
+             python -m scripts.migration_check"
 
-      - name: Проверка готовности приложения внутри контейнера
-        run: python -m scripts.container_check
+  backup:
+    name: Backup and restore
+    runs-on: ubuntu-latest
+    services:
+      docker:
+        image: docker:27.1.1-dind
+        options: --privileged
+        env:
+          DOCKER_TLS_CERTDIR: ""
+        ports:
+          - "2375:2375"
+        volumes:
+          - ${{ github.workspace }}:${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: Wait for Docker daemon
+        run: |
+          for i in $(seq 1 30); do
+            if docker info >/dev/null 2>&1; then
+              echo "Docker is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Docker did not become ready"
+          docker info
+          exit 1
+      - name: Cache pip dependencies
+        uses: actions/cache@v4
+        with:
+          path: .pip-cache
+          key: pip-${{ runner.os }}-${{ hashFiles('requirements-dev.txt', 'requirements.txt') }}
+      - name: Backup/restore check in DinD
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/src" \
+            -w /src \
+            -e PIP_CACHE_DIR=/src/.pip-cache \
+            -e PIP_DISABLE_PIP_VERSION_CHECK=1 \
+            "$PYTHON_IMAGE" bash -c \
+            "python -m pip install --quiet -r requirements-dev.txt && \
+             python -m scripts.backup_check"
+
+  security:
+    name: Security
+    runs-on: ubuntu-latest
+    services:
+      docker:
+        image: docker:27.1.1-dind
+        options: --privileged
+        env:
+          DOCKER_TLS_CERTDIR: ""
+        ports:
+          - "2375:2375"
+        volumes:
+          - ${{ github.workspace }}:${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: Wait for Docker daemon
+        run: |
+          for i in $(seq 1 30); do
+            if docker info >/dev/null 2>&1; then
+              echo "Docker is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Docker did not become ready"
+          docker info
+          exit 1
+      - name: Cache pip dependencies
+        uses: actions/cache@v4
+        with:
+          path: .pip-cache
+          key: pip-${{ runner.os }}-${{ hashFiles('requirements-dev.txt', 'requirements.txt') }}
+      - name: Security checks in DinD
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/src" \
+            -w /src \
+            -e PIP_CACHE_DIR=/src/.pip-cache \
+            -e PIP_DISABLE_PIP_VERSION_CHECK=1 \
+            "$PYTHON_IMAGE" bash -c \
+            "python -m pip install --quiet -r requirements-dev.txt && \
+             bandit -r app -f txt -o bandit.txt && \
+             python -m scripts.secret_scan > secret-scan.txt && \
+             pip-audit -r requirements.txt --format columns > pip-audit.txt"
+      - name: Upload security reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-reports
+          path: |
+            bandit.txt
+            pip-audit.txt
+            secret-scan.txt
+          if-no-files-found: ignore
+
+  container:
+    name: Container check
+    runs-on: ubuntu-latest
+    services:
+      docker:
+        image: docker:27.1.1-dind
+        options: --privileged
+        env:
+          DOCKER_TLS_CERTDIR: ""
+        ports:
+          - "2375:2375"
+          - "8000:8000"
+        volumes:
+          - ${{ github.workspace }}:${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: Wait for Docker daemon
+        run: |
+          for i in $(seq 1 30); do
+            if docker info >/dev/null 2>&1; then
+              echo "Docker is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Docker did not become ready"
+          docker info
+          exit 1
+      - name: Start Compose in DinD
+        env:
+          POSTGRES_PASSWORD: ${{ secrets.CI_POSTGRES_PASSWORD }}
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          docker compose up --build -d
+      - name: Container check
         env:
           APP_BASE_URL: http://127.0.0.1:8000
-          APP_CONTAINER: conference-ci
-          # CI-задача запускает только контейнер приложения (SQLite),
-          # поэтому проверки базы данных пропускаются.
-          DB_CONTAINER: ""
-
-      - name: Логи контейнера при ошибке
+          APP_CONTAINER: conference-app
+          DB_CONTAINER: conference-db
+        run: make container-check
+      - name: Compose logs on failure
         if: failure()
-        run: docker logs conference-ci
-
-      - name: Остановка контейнера
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          docker compose ps
+          docker compose logs --tail 80 app db
+      - name: Stop Compose
         if: always()
-        run: docker rm -f conference-ci
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          docker compose down
+
+  build:
+    name: Build and scan image
+    runs-on: ubuntu-latest
+    needs: [style, tests, migrations, backup, security, container]
+    services:
+      docker:
+        image: docker:27.1.1-dind
+        options: --privileged
+        env:
+          DOCKER_TLS_CERTDIR: ""
+        ports:
+          - "2375:2375"
+        volumes:
+          - ${{ github.workspace }}:${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: Wait for Docker daemon
+        run: |
+          for i in $(seq 1 30); do
+            if docker info >/dev/null 2>&1; then
+              echo "Docker is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Docker did not become ready"
+          docker info
+          exit 1
+      - name: Build image in DinD
+        run: docker build -t "$APP_IMAGE" "$GITHUB_WORKSPACE"
+      - name: Scan image with Trivy
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.58.0 image \
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+            --no-progress "$APP_IMAGE" > trivy.txt
+      - name: Upload Trivy report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-report
+          path: trivy.txt
+          if-no-files-found: ignore
+      - name: Save image artifact
+        run: docker save "$APP_IMAGE" | gzip > "$GITHUB_WORKSPACE/conference-image.tar.gz"
+      - name: Upload image artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: conference-image
+          path: conference-image.tar.gz
+          if-no-files-found: error
+
+  publish:
+    name: Publish image
+    runs-on: ubuntu-latest
+    needs: [build]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    services:
+      docker:
+        image: docker:27.1.1-dind
+        options: --privileged
+        env:
+          DOCKER_TLS_CERTDIR: ""
+    steps:
+      - name: Download image artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: conference-image
+          path: image
+      - name: Wait for Docker daemon
+        run: |
+          for i in $(seq 1 30); do
+            if docker info >/dev/null 2>&1; then
+              echo "Docker is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Docker did not become ready"
+          docker info
+          exit 1
+      - name: Load image into DinD
+        run: docker load -i image/conference-image.tar.gz
+      - name: Login to GHCR
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Tag and push image by commit SHA
+        run: |
+          docker tag "$APP_IMAGE" "ghcr.io/galaxy-1337/popikazaryan_devops_2026:${GITHUB_SHA}"
+          docker push "ghcr.io/galaxy-1337/popikazaryan_devops_2026:${GITHUB_SHA}"
