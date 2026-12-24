@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     app_debug: bool = Field(default=True)
     app_host: str = Field(default="127.0.0.1")
     app_port: int = Field(default=8000)
+    image_tag: str = Field(default="unknown")
 
     # --- Журналирование --------------------------------------------------
     # Уровень и формат журнала. JSON-формат нужен, чтобы записи можно было

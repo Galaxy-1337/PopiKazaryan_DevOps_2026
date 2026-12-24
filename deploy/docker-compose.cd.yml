@@ -1,0 +1,65 @@
+name: conference-cd
+
+networks:
+  cd-net:
+    driver: bridge
+
+services:
+  db:
+    image: postgres:16.16-alpine3.25@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+    container_name: conference-cd-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-conference}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-conference}
+    expose:
+      - "5432"
+    networks:
+      - cd-net
+    volumes:
+      - cd-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-conference} -d ${POSTGRES_DB:-conference}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  app:
+    image: ghcr.io/galaxy-1337/popikazaryan_devops_2026:${IMAGE_TAG:?IMAGE_TAG is required}
+    pull_policy: never
+    container_name: conference-cd-app
+    environment:
+      APP_NAME: Конференция
+      APP_ENV: ${APP_ENV:-preprod}
+      APP_DEBUG: "false"
+      APP_HOST: 0.0.0.0
+      APP_PORT: "8000"
+      IMAGE_TAG: ${IMAGE_TAG}
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-conference}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@db:5432/${POSTGRES_DB:-conference}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-organizer@example.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD is required}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      PARTICIPANT_EMAIL: ${PARTICIPANT_EMAIL:-polzovatel@example.ru}
+      PARTICIPANT_PASSWORD: ${PARTICIPANT_PASSWORD:-}
+      SEED_DEMO_DATA: "${SEED_DEMO_DATA:-true}"
+      SECTION_CAPACITY: ${SECTION_CAPACITY:-3}
+      HOTEL_CONFIRMATION_HOURS: ${HOTEL_CONFIRMATION_HOURS:-48}
+    ports:
+      - "0.0.0.0:18000:8000"
+    networks:
+      - cd-net
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 15s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/internal/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 10s
+      retries: 6
+
+volumes:
+  cd-db-data:
