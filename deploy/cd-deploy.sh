@@ -50,16 +50,12 @@ compose_up() {
 
 wait_healthy() {
   for _ in $(seq 1 30); do
-    app_id=$(docker compose -f docker-compose.cd.yml ps -q app)
-    db_id=$(docker compose -f docker-compose.cd.yml ps -q db)
-    if [[ -n "$app_id" && -n "$db_id" ]]; then
-      app_status=$(docker inspect -f '{{.State.Status}}' "$app_id")
-      db_status=$(docker inspect -f '{{.State.Status}}' "$db_id")
-      app_health=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$app_id")
-      db_health=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$db_id")
-      if [[ "$app_status" == "running" && "$db_status" == "running" && "$app_health" == "healthy" && "$db_health" == "healthy" ]]; then
-        return 0
-      fi
+    app_status=$(docker inspect -f '{{.State.Status}}' conference-cd-app 2>/dev/null || true)
+    db_status=$(docker inspect -f '{{.State.Status}}' conference-cd-db 2>/dev/null || true)
+    app_health=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' conference-cd-app 2>/dev/null || true)
+    db_health=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' conference-cd-db 2>/dev/null || true)
+    if [[ "$app_status" == "running" && "$db_status" == "running" && "$app_health" == "healthy" && "$db_health" == "healthy" ]]; then
+      return 0
     fi
     sleep 2
   done
