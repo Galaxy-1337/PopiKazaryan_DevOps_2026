@@ -112,15 +112,35 @@ jobs:
             -e DATABASE_URL=sqlite+pysqlite:///./data/ci.db \
             -e SEED_DEMO_DATA=true \
             -e ADMIN_EMAIL=organizer@example.com \
-            -e ADMIN_PASSWORD=Conference2026 \
-            -e DEMO_PASSWORD=Conference2026 \
+            -e ADMIN_PASSWORD="${{ secrets.CI_ADMIN_PASSWORD }}" \
+            -e DEMO_PASSWORD="${{ secrets.CI_DEMO_PASSWORD }}" \
             -e PARTICIPANT_EMAIL=polzovatel@example.ru \
-            -e PARTICIPANT_PASSWORD=Conference2026 \
+            -e PARTICIPANT_PASSWORD="${{ secrets.CI_PARTICIPANT_PASSWORD }}" \
             "$PYTHON_IMAGE" bash -c \
             "python -m pip install --quiet -r requirements-dev.txt && \
              mkdir -p data && \
              pytest --cov=app --cov-report=term-missing --cov-report=xml --cov-report=html \
                --junitxml=junit.xml --cov-fail-under=60 -q"
+      - name: Smoke check in DinD
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/src" \
+            -w /src \
+            -e PIP_CACHE_DIR=/src/.pip-cache \
+            -e PIP_DISABLE_PIP_VERSION_CHECK=1 \
+            -e DATABASE_URL=sqlite+pysqlite:///./data/smoke.db \
+            -e SEED_DEMO_DATA=true \
+            -e ADMIN_EMAIL=organizer@example.com \
+            -e ADMIN_PASSWORD="${{ secrets.CI_ADMIN_PASSWORD }}" \
+            -e DEMO_PASSWORD="${{ secrets.CI_DEMO_PASSWORD }}" \
+            -e PARTICIPANT_EMAIL=polzovatel@example.ru \
+            -e PARTICIPANT_PASSWORD="${{ secrets.CI_PARTICIPANT_PASSWORD }}" \
+            -e SMOKE_EMAIL=organizer@example.com \
+            -e SMOKE_PASSWORD="${{ secrets.CI_ADMIN_PASSWORD }}" \
+            "$PYTHON_IMAGE" bash -c \
+            "python -m pip install --quiet -r requirements-dev.txt && \
+             mkdir -p data && \
+             python -m scripts.smoke"
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -270,7 +290,7 @@ jobs:
             "$PYTHON_IMAGE" bash -c \
             "python -m pip install --quiet -r requirements-dev.txt && \
              bandit -r app -f txt -o bandit.txt && \
-             python -m scripts.secret_scan && \
+             python -m scripts.secret_scan > secret-scan.txt && \
              pip-audit -r requirements.txt --format columns > pip-audit.txt"
       - name: Upload security reports
         if: always()
@@ -280,6 +300,7 @@ jobs:
           path: |
             bandit.txt
             pip-audit.txt
+            secret-scan.txt
           if-no-files-found: ignore
 
   container:
@@ -313,6 +334,8 @@ jobs:
           docker info
           exit 1
       - name: Start Compose in DinD
+        env:
+          POSTGRES_PASSWORD: ${{ secrets.CI_POSTGRES_PASSWORD }}
         run: |
           cd "$GITHUB_WORKSPACE"
           docker compose up --build -d
@@ -372,7 +395,14 @@ jobs:
             -v /var/run/docker.sock:/var/run/docker.sock \
             aquasec/trivy:0.58.0 image \
             --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
-            --no-progress "$APP_IMAGE"
+            --no-progress "$APP_IMAGE" > trivy.txt
+      - name: Upload Trivy report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-report
+          path: trivy.txt
+          if-no-files-found: ignore
       - name: Save image artifact
         run: docker save "$APP_IMAGE" | gzip > "$GITHUB_WORKSPACE/conference-image.tar.gz"
       - name: Upload image artifact
