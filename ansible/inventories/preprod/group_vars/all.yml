@@ -1,0 +1,8 @@
+# Окружение preprod.
+environment_name: preprod
+app_env: preprod
+app_port: 18000
+app_deploy_dir: /opt/conference-cd
+app_health_url: http://127.0.0.1:18000/internal/health
+app_verify: true
+app_seed_demo_data: "true"

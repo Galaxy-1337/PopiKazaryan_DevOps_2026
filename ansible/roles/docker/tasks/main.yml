@@ -1,0 +1,20 @@
+---
+- name: Install Docker packages
+  ansible.builtin.apt:
+    name: "{{ docker_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Ensure Docker service
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Ensure deploy account can use Docker
+  ansible.builtin.user:
+    name: deploy
+    groups: docker
+    append: true
+    state: present

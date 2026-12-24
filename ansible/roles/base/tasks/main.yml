@@ -1,0 +1,81 @@
+---
+- name: Install base packages
+  ansible.builtin.apt:
+    name: "{{ base_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Set timezone
+  ansible.builtin.timezone:
+    name: "{{ infra_timezone }}"
+
+- name: Ensure service accounts
+  ansible.builtin.user:
+    name: "{{ item.name }}"
+    shell: /bin/bash
+    groups: "{{ item.groups }}"
+    append: true
+    state: present
+  loop:
+    - {name: ansible, groups: [docker]}
+    - {name: deploy, groups: [docker]}
+
+- name: Authorize Ansible control key
+  ansible.posix.authorized_key:
+    user: ansible
+    key: "{{ lookup('file', role_path + '/files/ansible_authorized_key.pub') }}"
+    state: present
+    exclusive: false
+    manage_dir: true
+
+- name: Authorize deploy public key
+  ansible.posix.authorized_key:
+    user: deploy
+    key: "{{ lookup('file', role_path + '/files/deploy_authorized_key.pub') }}"
+    state: present
+    exclusive: false
+    manage_dir: true
+
+- name: Configure sudo for Ansible account
+  ansible.builtin.template:
+    src: sudoers_ansible.j2
+    dest: /etc/sudoers.d/ansible
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+
+- name: Ensure configuration directory
+  ansible.builtin.file:
+    path: /etc/conference
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Manage infrastructure marker
+  ansible.builtin.template:
+    src: infra.conf.j2
+    dest: /etc/conference/{{ environment_name }}.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Create sshd hardening directory
+  ansible.builtin.file:
+    path: /etc/ssh/sshd_config.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Harden SSH
+  ansible.builtin.template:
+    src: sshd_conference.conf.j2
+    dest: /etc/ssh/sshd_config.d/99-conference.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Restart sshd

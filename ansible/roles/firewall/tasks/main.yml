@@ -1,0 +1,49 @@
+---
+- name: Allow loopback
+  ansible.builtin.iptables:
+    chain: INPUT
+    in_interface: lo
+    jump: ACCEPT
+    state: present
+
+- name: Allow established connections
+  ansible.builtin.iptables:
+    chain: INPUT
+    ctstate:
+      - ESTABLISHED
+      - RELATED
+    jump: ACCEPT
+    state: present
+
+- name: Allow ICMP
+  ansible.builtin.iptables:
+    chain: INPUT
+    protocol: icmp
+    jump: ACCEPT
+    state: present
+
+- name: Allow required TCP ports from the management network
+  ansible.builtin.iptables:
+    chain: INPUT
+    protocol: tcp
+    source: "{{ infra_admin_cidr }}"
+    destination_port: "{{ item }}"
+    jump: ACCEPT
+    state: present
+  loop: "{{ infra_allowed_tcp_ports }}"
+
+- name: Remove legacy TCP ports from the management network
+  ansible.builtin.iptables:
+    chain: INPUT
+    protocol: tcp
+    source: "{{ infra_admin_cidr }}"
+    destination_port: "{{ item }}"
+    jump: ACCEPT
+    state: absent
+  loop: "{{ infra_remove_tcp_ports }}"
+  when: item not in infra_allowed_tcp_ports
+
+- name: Drop other inbound traffic by default
+  ansible.builtin.iptables:
+    chain: INPUT
+    policy: DROP

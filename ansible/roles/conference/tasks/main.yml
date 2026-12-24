@@ -1,0 +1,43 @@
+---
+- name: Ensure application directory
+  ansible.builtin.file:
+    path: "{{ app_deploy_dir }}"
+    state: directory
+    owner: deploy
+    group: deploy
+    mode: "0750"
+
+- name: Render environment file from encrypted variables
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ app_deploy_dir }}/.env"
+    owner: deploy
+    group: deploy
+    mode: "0600"
+
+- name: Copy Compose definition
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../deploy/docker-compose.cd.yml"
+    dest: "{{ app_deploy_dir }}/docker-compose.cd.yml"
+    owner: deploy
+    group: deploy
+    mode: "0640"
+
+- name: Copy deploy scripts
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../deploy/{{ item }}"
+    dest: "{{ app_deploy_dir }}/{{ item }}"
+    owner: deploy
+    group: deploy
+    mode: "0750"
+  loop:
+    - cd-deploy.sh
+    - cd-rollback.sh
+
+- name: Copy deploy verification script
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../deploy/cd-post-deploy.py"
+    dest: "{{ app_deploy_dir }}/cd-post-deploy.py"
+    owner: deploy
+    group: deploy
+    mode: "0640"
