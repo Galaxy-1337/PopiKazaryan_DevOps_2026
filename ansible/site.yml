@@ -1,0 +1,20 @@
+---
+- name: Configure conference target
+  hosts: app
+  become: true
+  gather_facts: true
+  roles:
+    - base
+    - docker
+    - conference
+    - firewall
+  post_tasks:
+    - name: Verify application availability
+      ansible.builtin.uri:
+        url: "{{ app_health_url }}"
+        method: GET
+        status_code: 200
+      retries: 5
+      delay: 3
+      register: conference_health
+      when: app_verify | bool and not ansible_check_mode

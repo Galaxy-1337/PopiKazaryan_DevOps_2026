@@ -1,0 +1,8 @@
+# Окружение dev. Пример второго набора настроек.
+environment_name: dev
+app_env: dev
+app_port: 18001
+app_deploy_dir: /opt/conference-dev
+app_health_url: http://127.0.0.1:18001/internal/health
+app_verify: false
+app_seed_demo_data: "true"

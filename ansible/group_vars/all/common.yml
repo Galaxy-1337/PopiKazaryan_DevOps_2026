@@ -1,0 +1,27 @@
+# Общие параметры для всех узлов.
+project_name: conference
+infra_timezone: Europe/Moscow
+infra_admin_cidr: 192.168.56.0/24
+infra_allowed_tcp_ports:
+  - 22
+  - "{{ app_port }}"
+infra_remove_tcp_ports:
+  - 8000
+
+base_packages:
+  - ca-certificates
+  - curl
+  - python3
+  - python3-apt
+  - python3-venv
+  - iptables
+  - sudo
+  - tzdata
+docker_packages:
+  - docker.io
+  - docker-compose
+
+postgres_user: conference
+postgres_db: conference
+app_admin_email: organizer@example.com
+app_participant_email: polzovatel@example.ru

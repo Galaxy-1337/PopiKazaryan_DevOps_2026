@@ -1,0 +1,67 @@
+﻿name: Infrastructure
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ansible/**"
+      - "deploy/docker-compose.cd.yml"
+      - "deploy/cd-deploy.sh"
+      - "deploy/cd-rollback.sh"
+      - "deploy/cd-post-deploy.py"
+      - ".github/workflows/infra.yml"
+  workflow_dispatch:
+    inputs:
+      check_mode:
+        description: "РўРѕР»СЊРєРѕ РїСЂРѕРІРµСЂРёС‚СЊ РёР·РјРµРЅРµРЅРёСЏ (--check --diff)"
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: infra-preprod
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ansible:
+    name: Apply Ansible preprod
+    runs-on: [self-hosted, Linux, cd]
+    environment: preprod
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare Ansible credentials
+        env:
+          ANSIBLE_SSH_KEY: ${{ secrets.ANSIBLE_SSH_KEY }}
+          ANSIBLE_VAULT_PASSWORD: ${{ secrets.ANSIBLE_VAULT_PASSWORD }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 "$HOME/.ssh" "$HOME/.ansible"
+          printf '%s\n' "$ANSIBLE_SSH_KEY" > "$HOME/.ssh/lab7_ansible_key"
+          chmod 600 "$HOME/.ssh/lab7_ansible_key"
+          printf '%s\n' "$ANSIBLE_VAULT_PASSWORD" > "$HOME/.ansible/lab7_vault_password"
+          chmod 600 "$HOME/.ansible/lab7_vault_password"
+
+      - name: Run Ansible
+        env:
+          ANSIBLE_HOST_KEY_CHECKING: "False"
+          CHECK_MODE: ${{ inputs.check_mode }}
+        run: |
+          set -euo pipefail
+          ansible --version | head -1
+          EXTRA=()
+          if [ "$CHECK_MODE" = "true" ]; then
+            EXTRA=(--check --diff)
+          fi
+          ansible-playbook \
+            -i inventories/preprod/hosts.yml \
+            site.yml \
+            --private-key "$HOME/.ssh/lab7_ansible_key" \
+            --vault-password-file "$HOME/.ansible/lab7_vault_password" \
+            "${EXTRA[@]}"
+        working-directory: ansible
+

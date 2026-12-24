@@ -1,0 +1,2 @@
+# Узловые параметры control/runner-узла.
+ansible_host: 192.168.56.20

@@ -9,3 +9,5 @@
 /scripts/secret_scan.py @Galaxy-1337 @maasyaa
 /Dockerfile @Galaxy-1337 @maasyaa
 /docker-compose.yml @Galaxy-1337 @maasyaa
+/ansible/ @Galaxy-1337 @maasyaa
+/deploy/ @Galaxy-1337 @maasyaa
