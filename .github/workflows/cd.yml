@@ -1,0 +1,98 @@
+name: CD
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Commit SHA image tag (required for manual deploy)"
+        required: false
+      rollback:
+        description: "Rollback to previous deployed image"
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: cd-preprod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to preprod
+    if: >-
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: [self-hosted, Linux, cd]
+    environment: preprod
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Determine image tag
+        id: tag
+        env:
+          MANUAL_TAG: ${{ inputs.image_tag }}
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_run" ]; then
+            TAG="$RUN_SHA"
+          else
+            TAG="$MANUAL_TAG"
+          fi
+          if [[ ! "$TAG" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Invalid or missing image_tag: '$TAG'" >&2
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Configure SSH
+        env:
+          DEPLOY_KEY: ${{ secrets.CD_DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.CD_DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.CD_DEPLOY_PORT }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_KEY" > "$HOME/.ssh/cd_deploy_key"
+          chmod 600 "$HOME/.ssh/cd_deploy_key"
+          ssh-keyscan -H -p "${DEPLOY_PORT:-22}" "$DEPLOY_HOST" >> "$HOME/.ssh/known_hosts"
+
+      - name: Upload deployment files
+        env:
+          DEPLOY_HOST: ${{ secrets.CD_DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.CD_DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.CD_DEPLOY_PORT }}
+        run: |
+          set -euo pipefail
+          SSH="ssh -i $HOME/.ssh/cd_deploy_key -p ${DEPLOY_PORT:-22} -o BatchMode=yes"
+          SCP="scp -i $HOME/.ssh/cd_deploy_key -P ${DEPLOY_PORT:-22} -o BatchMode=yes"
+          $SSH "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p /opt/conference-cd"
+          $SCP deploy/docker-compose.cd.yml deploy/cd-deploy.sh deploy/cd-rollback.sh deploy/cd-post-deploy.py "$DEPLOY_USER@$DEPLOY_HOST:/opt/conference-cd/"
+
+      - name: Deploy or rollback
+        env:
+          DEPLOY_HOST: ${{ secrets.CD_DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.CD_DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.CD_DEPLOY_PORT }}
+          IMAGE_TAG: ${{ steps.tag.outputs.tag }}
+          ROLLBACK: ${{ inputs.rollback }}
+        run: |
+          set -euo pipefail
+          SSH="ssh -i $HOME/.ssh/cd_deploy_key -p ${DEPLOY_PORT:-22} -o BatchMode=yes"
+          if [ "$ROLLBACK" = "true" ]; then
+            $SSH "$DEPLOY_USER@$DEPLOY_HOST" "cd /opt/conference-cd && bash cd-rollback.sh"
+          else
+            $SSH "$DEPLOY_USER@$DEPLOY_HOST" "cd /opt/conference-cd && bash cd-deploy.sh '$IMAGE_TAG'"
+          fi

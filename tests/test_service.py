@@ -25,6 +25,7 @@ def test_version_endpoint(admin_client: TestClient) -> None:
     response = admin_client.get("/version")
     assert response.status_code == 200
     assert response.json()["version"] == "0.3.0"
+    assert response.json()["image_tag"] == "unknown"
 
 
 def test_internal_health_is_public_and_minimal(

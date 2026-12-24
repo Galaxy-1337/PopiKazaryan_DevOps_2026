@@ -69,7 +69,7 @@ def health(db: Session = Depends(get_db)) -> HealthOut:
 )
 def version() -> dict[str, str]:
     settings = get_settings()
-    return {"version": __version__, "app_env": settings.app_env}
+    return {"version": __version__, "app_env": settings.app_env, "image_tag": settings.image_tag}
 
 
 @router.get(
