@@ -14,7 +14,7 @@ endif
 # достаточно системного python3.
 CONTAINER_PYTHON ?= $(if $(wildcard $(VENV_PYTHON)),$(VENV_PYTHON),python3)
 
-.PHONY: help setup run test coverage mutate quality lint sast format migrate migrate-check backup backup-check restore verify up down container-check
+.PHONY: help setup run test coverage mutate quality lint sast secret-scan dep-audit format migrate migrate-check backup backup-check restore verify up down container-check
 
 help:
 	@echo make setup            initial setup: venv, dependencies, .env, schema
@@ -25,6 +25,8 @@ help:
 	@echo make quality          ruff format --check and ruff check
 	@echo make lint             ruff check only
 	@echo make sast             bandit security analysis
+	@echo make secret-scan     search secrets in source and workflow files
+	@echo make dep-audit       audit Python dependencies with pip-audit
 	@echo make format           format code with ruff
 	@echo make migrate          apply database schema (Alembic)
 	@echo make migrate-check    check migrations on a temporary database
@@ -60,6 +62,12 @@ lint:
 
 sast:
 	$(VENV_PYTHON) -m bandit -r app -f txt -o bandit.txt
+
+secret-scan:
+	$(VENV_PYTHON) -m scripts.secret_scan
+
+dep-audit:
+	$(VENV_PYTHON) -m pip_audit -r requirements.txt
 
 format:
 	$(VENV_PYTHON) -m ruff format .

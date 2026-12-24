@@ -1,0 +1,11 @@
+# Критические файлы приёмки и CI: изменения требуют согласования владельцев.
+/tests/ @Galaxy-1337 @maasyaa
+/Makefile @Galaxy-1337 @maasyaa
+/pyproject.toml @Galaxy-1337 @maasyaa
+/requirements.txt @Galaxy-1337 @maasyaa
+/requirements-dev.txt @Galaxy-1337 @maasyaa
+/.github/ @Galaxy-1337 @maasyaa
+/scripts/mutation_check.py @Galaxy-1337 @maasyaa
+/scripts/secret_scan.py @Galaxy-1337 @maasyaa
+/Dockerfile @Galaxy-1337 @maasyaa
+/docker-compose.yml @Galaxy-1337 @maasyaa

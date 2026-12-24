@@ -37,6 +37,7 @@ htmlcov/
 junit.xml
 bandit.txt
 .hypothesis/
+.pip-cache/
 
 # --- Редакторы и ОС ---------------------------------------------------
 .idea/
