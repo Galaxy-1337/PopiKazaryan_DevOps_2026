@@ -1,4 +1,4 @@
-name: Infrastructure
+﻿name: Infrastructure
 
 on:
   push:
@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       check_mode:
-        description: "Только проверить изменения (--check --diff)"
+        description: "РўРѕР»СЊРєРѕ РїСЂРѕРІРµСЂРёС‚СЊ РёР·РјРµРЅРµРЅРёСЏ (--check --diff)"
         required: false
         type: boolean
         default: false
@@ -59,8 +59,9 @@ jobs:
           fi
           ansible-playbook \
             -i inventories/preprod/hosts.yml \
-            playbooks/site.yml \
+            site.yml \
             --private-key "$HOME/.ssh/lab7_ansible_key" \
             --vault-password-file "$HOME/.ansible/lab7_vault_password" \
             "${EXTRA[@]}"
         working-directory: ansible
+

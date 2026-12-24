@@ -1,4 +1,4 @@
----
+﻿---
 - name: Ensure application directory
   ansible.builtin.file:
     path: "{{ app_deploy_dir }}"
@@ -17,7 +17,7 @@
 
 - name: Copy Compose definition
   ansible.builtin.copy:
-    src: "{{ playbook_dir }}/../../deploy/docker-compose.cd.yml"
+    src: "{{ playbook_dir }}/../deploy/docker-compose.cd.yml"
     dest: "{{ app_deploy_dir }}/docker-compose.cd.yml"
     owner: deploy
     group: deploy
@@ -25,7 +25,7 @@
 
 - name: Copy deploy scripts
   ansible.builtin.copy:
-    src: "{{ playbook_dir }}/../../deploy/{{ item }}"
+    src: "{{ playbook_dir }}/../deploy/{{ item }}"
     dest: "{{ app_deploy_dir }}/{{ item }}"
     owner: deploy
     group: deploy
@@ -36,8 +36,9 @@
 
 - name: Copy deploy verification script
   ansible.builtin.copy:
-    src: "{{ playbook_dir }}/../../deploy/cd-post-deploy.py"
+    src: "{{ playbook_dir }}/../deploy/cd-post-deploy.py"
     dest: "{{ app_deploy_dir }}/cd-post-deploy.py"
     owner: deploy
     group: deploy
     mode: "0640"
+
