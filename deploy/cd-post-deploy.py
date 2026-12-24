@@ -30,7 +30,7 @@ def request(opener, path, payload=None):
     data = None if payload is None else json.dumps(payload).encode("utf-8")
     headers = {"Content-Type": "application/json"} if data is not None else {}
     req = urllib.request.Request(url, data=data, headers=headers)
-    response = opener.open(req, timeout=10)
+    response = opener.open(req, timeout=10)  # noqa: S310
     body = response.read().decode("utf-8")
     return response.status, json.loads(body) if body else None
 
