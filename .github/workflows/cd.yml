@@ -28,7 +28,7 @@ jobs:
        github.event.workflow_run.event == 'push' &&
        github.event.workflow_run.head_branch == 'main') ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
-    runs-on: [self-hosted, linux, cd]
+    runs-on: [self-hosted, Linux, cd]
     environment: preprod
     permissions:
       contents: read
