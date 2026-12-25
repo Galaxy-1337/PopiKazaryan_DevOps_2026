@@ -28,3 +28,14 @@ def test_metrics_count_successful_request(anon_client: TestClient) -> None:
     assert metrics.status_code == 200
     assert 'path="/login"' in metrics.text
     assert 'status="200"' in metrics.text
+
+
+def test_metrics_is_available_when_database_fails(anon_client: TestClient, monkeypatch) -> None:
+    """Инцидент с БД не должен отключать наблюдаемость приложения."""
+    import app.routers.service as service
+
+    monkeypatch.setattr(service, "_database_state", lambda _db: "error: OperationalError")
+    response = anon_client.get("/internal/metrics")
+    assert response.status_code == 200
+    assert "conference_database_up 0" in response.text
+    assert "conference_app_up 1" in response.text

@@ -45,4 +45,4 @@ HEALTHCHECK --interval=20s --timeout=5s --start-period=20s --retries=5 \
     CMD ["python", "-c", "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/internal/health', timeout=3).getcode() == 200 else 1)"]
 
 # Команда в exec-форме: SIGTERM доставляется uvicorn, завершение корректное.
-CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
