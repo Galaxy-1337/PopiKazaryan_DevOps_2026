@@ -6,3 +6,9 @@ app_deploy_dir: /opt/conference-cd
 app_health_url: http://127.0.0.1:18000/internal/health
 app_verify: true
 app_seed_demo_data: "true"
+observability_enabled: true
+infra_allowed_tcp_ports:
+  - 22
+  - "{{ app_port }}"
+  - 3000
+  - 9090

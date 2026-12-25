@@ -25,3 +25,4 @@ postgres_user: conference
 postgres_db: conference
 app_admin_email: organizer@example.com
 app_participant_email: polzovatel@example.ru
+observability_enabled: false
