@@ -10,6 +10,11 @@
   ansible.builtin.timezone:
     name: "{{ infra_timezone }}"
 
+- name: Ensure docker group
+  ansible.builtin.group:
+    name: docker
+    state: present
+
 - name: Ensure service accounts
   ansible.builtin.user:
     name: "{{ item.name }}"
