@@ -1,0 +1,6 @@
+observability_enabled: true
+infra_allowed_tcp_ports:
+  - 22
+  - "{{ app_port }}"
+  - 3000
+  - 9090

@@ -1,4 +1,4 @@
-﻿name: Infrastructure
+name: Infrastructure
 
 on:
   push:
@@ -9,6 +9,7 @@ on:
       - "deploy/cd-deploy.sh"
       - "deploy/cd-rollback.sh"
       - "deploy/cd-post-deploy.py"
+      - "observability/**"
       - ".github/workflows/infra.yml"
   workflow_dispatch:
     inputs:
@@ -64,4 +65,3 @@ jobs:
             --vault-password-file "$HOME/.ansible/lab7_vault_password" \
             "${EXTRA[@]}"
         working-directory: ansible
-
