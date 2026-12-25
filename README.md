@@ -361,6 +361,7 @@ python -m scripts.restore --list                # список копий
 | `v0.5.0` | Continuous Integration в GitHub Actions |
 | `v0.6.0` | Continuous Delivery и проверка работающего релиза |
 | `v0.7.0` | Ansible и воспроизводимая инфраструктура |
+| `v0.7.1` | Проверка Ansible на чистой Ubuntu VM |
 
 ---
 
