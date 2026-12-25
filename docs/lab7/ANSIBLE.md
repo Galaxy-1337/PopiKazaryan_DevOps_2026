@@ -94,6 +94,17 @@ ansible-playbook -i inventories/preprod/hosts.yml site.yml \
 - следующий прогон: `changed=1`, значение снова `app_port=18000`;
 - следующий прогон: `changed=0`.
 
+## Проверка на чистой VM
+
+Дополнительно поднята отдельная чистая Ubuntu 24.04 VM без Docker и приложения. На ней тем же playbook (с `app_verify=false`, так как приложение на clean-ноде не разворачивалось) выполнена подготовка:
+
+- первый прогон: `changed=20`, установлены Docker и Compose, созданы пользователи, каталоги, `.env`, конфигурация и firewall;
+- повторный прогон: `changed=0`;
+- открыты только 22 и 18000;
+- `/etc/conference/clean.conf` создан из шаблона.
+
+По результатам clean-проверки добавлены две правки: группа `docker` создаётся до добавления пользователей и пакет Compose вынесен в `docker_compose_package` (Ubuntu 24.04 использует `docker-compose-v2`).
+
 ## Секреты
 
 Пароли БД и демонстрационных учётных записей лежат в `group_vars/all/vault.yml`, зашифрованном Ansible Vault. Пароль Vault не хранится в репозитории: он передаётся через GitHub Actions secret `ANSIBLE_VAULT_PASSWORD`. SSH-ключ Ansible также хранится только в GitHub Actions secret `ANSIBLE_SSH_KEY`.
