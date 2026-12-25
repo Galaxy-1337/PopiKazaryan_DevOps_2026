@@ -9,7 +9,7 @@
     - conference
     - firewall
     - role: observability
-      when: observability_enabled | bool
+      when: observability_enabled | default(false) | bool
   post_tasks:
     - name: Verify application availability
       ansible.builtin.uri:
