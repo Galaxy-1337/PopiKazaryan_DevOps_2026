@@ -19,7 +19,7 @@ base_packages:
   - tzdata
 docker_packages:
   - docker.io
-  - docker-compose
+docker_compose_package: docker-compose
 
 postgres_user: conference
 postgres_db: conference

@@ -1,7 +1,7 @@
 ---
 - name: Install Docker packages
   ansible.builtin.apt:
-    name: "{{ docker_packages }}"
+    name: "{{ docker_packages + [docker_compose_package] }}"
     state: present
     update_cache: true
     cache_valid_time: 3600
