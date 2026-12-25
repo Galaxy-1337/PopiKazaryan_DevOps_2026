@@ -13,13 +13,14 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app import __version__, auth
 from app.config import get_settings
 from app.database import get_db
+from app.metrics import metrics
 from app.models import utcnow
 from app.schemas import HealthOut
 
@@ -88,4 +89,28 @@ def internal_health(db: Session = Depends(get_db)) -> JSONResponse:
     return JSONResponse(
         status_code=status.HTTP_200_OK if ok else status.HTTP_503_SERVICE_UNAVAILABLE,
         content={"status": "ok" if ok else "degraded"},
+    )
+
+
+@router.get("/internal/metrics", include_in_schema=False)
+def internal_metrics(db: Session = Depends(get_db)) -> PlainTextResponse:
+    """Prometheus-метрики для системы сбора. Не требует сессии."""
+    settings = get_settings()
+    db_up = _database_state(db) == "ok"
+    conferences: int | None = None
+    if db_up:
+        try:
+            value = db.execute(text("SELECT COUNT(*) FROM conferences")).scalar()
+            conferences = int(value or 0)
+        except Exception:  # noqa: BLE001 — метрики должны отвечать даже при сбое БД
+            db_up = False
+    return PlainTextResponse(
+        metrics.render(
+            version=__version__,
+            environment=settings.app_env,
+            image_tag=settings.image_tag,
+            database_up=db_up,
+            conferences=conferences,
+        ),
+        media_type="text/plain; version=0.0.4; charset=utf-8",
     )

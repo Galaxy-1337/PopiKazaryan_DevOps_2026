@@ -39,6 +39,7 @@ from app import __version__, auth, database
 from app.config import get_settings
 from app.database import SessionLocal
 from app.logging_setup import configure_logging, request_id_var
+from app.metrics import metrics
 from app.routers import (
     applications,
     auth_routes,
@@ -65,6 +66,7 @@ PUBLIC_PREFIXES = ("/static/",)
 
 # Служебный адрес проверки работоспособности (Docker HEALTHCHECK, CI).
 PROBE_PATH = "/internal/health"
+OBSERVABILITY_PATH = "/internal/metrics"
 
 # Служебные страницы приложения: только администратор.
 ADMIN_ONLY_HTML_PATHS = frozenset({"/docs", "/redoc"})
@@ -199,7 +201,11 @@ def create_app() -> FastAPI:
     async def session_guard(request: Request, call_next):
         path = request.url.path
 
-        if path in PUBLIC_PATHS or path.startswith(PUBLIC_PREFIXES) or path == PROBE_PATH:
+        if (
+            path in PUBLIC_PATHS
+            or path.startswith(PUBLIC_PREFIXES)
+            or path in {PROBE_PATH, OBSERVABILITY_PATH}
+        ):
             return await call_next(request)
 
         db = SessionLocal()
@@ -259,7 +265,12 @@ def create_app() -> FastAPI:
         started = time.perf_counter()
         try:
             response = await call_next(request)
-            duration_ms = round((time.perf_counter() - started) * 1000, 1)
+            duration_seconds = time.perf_counter() - started
+            duration_ms = round(duration_seconds * 1000, 1)
+            route = request.scope.get("route")
+            metric_path = getattr(route, "path", None) or request.url.path
+            if metric_path not in {PROBE_PATH, OBSERVABILITY_PATH}:
+                metrics.observe_request(request.method, metric_path, response.status_code, duration_seconds)
             if response.status_code >= 400:
                 logger.log(
                     logging.ERROR if response.status_code >= 500 else logging.WARNING,
@@ -270,6 +281,21 @@ def create_app() -> FastAPI:
                     duration_ms,
                     extra={
                         "event": "request_error",
+                        "method": request.method,
+                        "path": request.url.path,
+                        "status": response.status_code,
+                        "duration_ms": duration_ms,
+                    },
+                )
+            elif request.url.path not in {PROBE_PATH, OBSERVABILITY_PATH}:
+                logger.info(
+                    "%s %s -> %s за %.1f мс",
+                    request.method,
+                    request.url.path,
+                    response.status_code,
+                    duration_ms,
+                    extra={
+                        "event": "request_complete",
                         "method": request.method,
                         "path": request.url.path,
                         "status": response.status_code,

@@ -8,6 +8,8 @@
     - docker
     - conference
     - firewall
+    - role: observability
+      when: observability_enabled | bool
   post_tasks:
     - name: Verify application availability
       ansible.builtin.uri:

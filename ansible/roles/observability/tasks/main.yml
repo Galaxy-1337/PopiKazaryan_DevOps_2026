@@ -1,0 +1,59 @@
+---
+- name: Ensure observability directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: deploy
+    group: deploy
+    mode: "0755"
+  loop:
+    - /opt/conference-observability
+    - /opt/conference-observability/prometheus
+    - /opt/conference-observability/grafana
+    - /opt/conference-observability/grafana/provisioning
+    - /opt/conference-observability/grafana/provisioning/datasources
+    - /opt/conference-observability/grafana/provisioning/dashboards
+    - /opt/conference-observability/grafana/dashboards
+
+- name: Render observability environment
+  ansible.builtin.template:
+    src: observability.env.j2
+    dest: /opt/conference-observability/.env
+    owner: deploy
+    group: deploy
+    mode: "0600"
+
+- name: Copy observability configuration
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../observability/{{ item }}"
+    dest: "/opt/conference-observability/{{ item }}"
+    owner: deploy
+    group: deploy
+    mode: "0644"
+  loop:
+    - docker-compose.yml
+    - prometheus/prometheus.yml
+    - prometheus/alerts.yml
+    - grafana/provisioning/datasources/prometheus.yml
+    - grafana/provisioning/dashboards/dashboards.yml
+    - grafana/dashboards/conference.json
+
+- name: Start observability stack
+  ansible.builtin.command:
+    cmd: docker compose -f docker-compose.yml up -d --remove-orphans
+    chdir: /opt/conference-observability
+  changed_when: false
+
+- name: Verify Prometheus readiness
+  ansible.builtin.uri:
+    url: http://127.0.0.1:9090/-/healthy
+    status_code: 200
+  retries: 12
+  delay: 3
+
+- name: Verify Grafana readiness
+  ansible.builtin.uri:
+    url: http://127.0.0.1:3000/api/health
+    status_code: 200
+  retries: 12
+  delay: 3
