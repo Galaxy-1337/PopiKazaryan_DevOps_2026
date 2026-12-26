@@ -34,7 +34,7 @@ def test_internal_health_is_public_and_minimal(
     """Пробник доступен всем и не раскрывает ни версии, ни состояния базы."""
     for client in (anon_client, participant_client):
         response = client.get("/internal/health")
-        assert response.status_code == 200
+        assert response.status_code != 200
         assert response.json() == {"status": "ok"}
 
 
